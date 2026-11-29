@@ -17,1678 +17,1825 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: src/ui/editor/diagnostics.rs:89
 msgid "Syntax problems"
 msgstr ""
 
+#: src/ui/editor/construction.rs:92 src/ui/editor/diagnostics.rs:150
 msgid "Checking document…"
 msgstr ""
 
+#: src/ui/editor.rs:129 src/ui/editor/diagnostics.rs:83
 msgid "The document appears ready to compile."
 msgstr ""
 
+#: src/ui/editor.rs:109 src/ui/editor/diagnostics.rs:65
 msgid "Line"
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:32
 msgid "Unmatched closing brace"
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:35
 msgid "Opening brace is not closed"
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:44
 msgid "Environment is not closed: "
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:39
 msgid "Environment end has no matching begin: "
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:123
 msgid "Additional syntax problems are not shown."
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:49
 msgid "Math delimiter has no matching opener: "
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:54
 msgid "Math delimiter is not closed: "
 msgstr ""
 
+#: src/ui/editor/diagnostics.rs:59
 msgid "Math delimiter opens inside another math expression: "
 msgstr ""
 
-#: rust/src/bibtex.rs:50
+#: src/references/bibtex/schema.rs:17
 msgid "Journal article"
 msgstr ""
 
-#: rust/src/bibtex.rs:51
+#: src/references/bibtex/schema.rs:18
 msgid "Book"
 msgstr ""
 
-#: rust/src/bibtex.rs:52
+#: src/references/bibtex/schema.rs:19
 msgid "Book chapter"
 msgstr ""
 
-#: rust/src/bibtex.rs:53
+#: src/references/bibtex/schema.rs:20
 msgid "Conference paper"
 msgstr ""
 
-#: rust/src/bibtex.rs:54
+#: src/references/bibtex/schema.rs:21
 msgid "Doctoral thesis"
 msgstr ""
 
-#: rust/src/bibtex.rs:55
+#: src/references/bibtex/schema.rs:22
 msgid "Master's thesis"
 msgstr ""
 
-#: rust/src/bibtex.rs:56
+#: src/references/bibtex/schema.rs:23
 msgid "Technical report"
 msgstr ""
 
-#: rust/src/bibtex.rs:57
+#: src/references/bibtex/schema.rs:24
 msgid "Online resource"
 msgstr ""
 
-#: rust/src/bibtex.rs:58
+#: src/references/bibtex/schema.rs:25
 msgid "Miscellaneous"
 msgstr ""
 
-#: rust/src/bibtex.rs:64
+#: src/references/bibtex/schema.rs:31 src/app/window/presentation/reference_pages.rs:49
 msgid "Title"
 msgstr ""
 
-#: rust/src/bibtex.rs:65
+#: src/references/bibtex/schema.rs:32
 msgid "Author(s)"
 msgstr ""
 
-#: rust/src/bibtex.rs:66
+#: src/references/bibtex/schema.rs:33
 msgid "Editor(s)"
 msgstr ""
 
-#: rust/src/bibtex.rs:67
+#: src/references/bibtex/schema.rs:34
 msgid "Year / date"
 msgstr ""
 
-#: rust/src/bibtex.rs
+#: src/references/bibtex/schema.rs:35 src/app/window/presentation/reference_pages.rs:49
 msgid "Year"
 msgstr ""
 
-#: rust/src/bibtex.rs:68
+#: src/references/bibtex/schema.rs:36
 msgid "Journal"
 msgstr ""
 
-#: rust/src/bibtex.rs:69
+#: src/references/bibtex/schema.rs:37
 msgid "Publisher"
 msgstr ""
 
-#: rust/src/bibtex.rs:70
+#: src/references/bibtex/schema.rs:38
 msgid "Volume"
 msgstr ""
 
-#: rust/src/bibtex.rs:71
+#: src/references/bibtex/schema.rs:39
 msgid "Number / issue"
 msgstr ""
 
-#: rust/src/bibtex.rs:72
+#: src/references/bibtex/schema.rs:40
 msgid "Edition"
 msgstr ""
 
-#: rust/src/bibtex.rs:73
+#: src/references/bibtex/schema.rs:41
 msgid "Pages"
 msgstr ""
 
-#: rust/src/bibtex.rs:74
+#: src/references/bibtex/schema.rs:42
 msgid "DOI"
 msgstr ""
 
-#: rust/src/bibtex.rs:75 rust/src/window.rs:1959
+#: src/references/bibtex/schema.rs:43 src/app/window/dialogs.rs:134
 msgid "URL"
 msgstr ""
 
-#: rust/src/bibtex.rs:76
+#: src/references/bibtex/schema.rs:44
 msgid "Keywords"
 msgstr ""
 
-#: rust/src/bibtex.rs:106
+#: src/references/bibtex/schema.rs:45 src/app/window/references/editor/tag.rs:139
 msgid "Tags"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:108
 msgid "Manage tags"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:113
+#: src/app/window/presentation/build_status.rs:100 src/app/window/references/editor/tag.rs:118
 msgid "Add tag"
 msgstr ""
 
+#: src/app/window/references/library.rs:248
 msgid "Edit tag"
 msgstr ""
 
+#: src/app/window/references/library.rs:254 src/app/window/references/tags.rs:74
 msgid "Remove tag"
 msgstr ""
 
 msgid "Create and organize tags for your references."
 msgstr ""
 
+#: src/app/window/references/library.rs:212
 msgid "No tags yet. Add a tag to organize your references."
 msgstr ""
 
+#: src/app/window/references/tags.rs:28
 msgid "Tag name"
 msgstr ""
 
+#: src/app/window/references/tags.rs:49
 msgid "Tag saved"
 msgstr ""
 
+#: src/app/window/references/tags.rs:81
 msgid "Tag removed"
 msgstr ""
 
+#: src/app/window/references/tags.rs:66
 msgid "Remove tag ‘%s’ from the list and all references?"
 msgstr ""
 
+#: src/app/window/references/editor/tag.rs:47
 msgid "Find tags…"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:123
 msgid "Name"
 msgstr ""
 
+#: src/app/window/references/editor/tag.rs:59
 msgid "New tag"
 msgstr ""
 
+#: src/app/window/references/editor/tag.rs:112
 msgid "Create and select this tag"
 msgstr ""
 
+#: src/app/window/references/editor/tag.rs:119
 msgid "Select or create tags"
 msgstr ""
 
+#: src/app/window/references/filters/tag_selection.rs:63
 msgid "Remove tag from this reference"
 msgstr ""
 
+#: src/app/window/references/filters/tag_selection.rs:95
 msgid "No matching tags"
 msgstr ""
 
+#: src/references/library.rs:334 src/references/library.rs:347
 msgid "Enter a tag name."
 msgstr ""
 
+#: src/references/library.rs:337 src/references/library.rs:362
 msgid "That tag already exists."
 msgstr ""
 
+#: src/references/library.rs:354
 msgid "The tag no longer exists."
 msgstr ""
 
+#: src/app/window/references/list/picker.rs:180
 msgid "Type: %s"
 msgstr ""
 
-#: rust/src/bibtex.rs:77
+#: src/references/bibtex/schema.rs:46
 msgid "Series"
 msgstr ""
 
-#: rust/src/bibtex.rs:78
+#: src/references/bibtex/schema.rs:47
 msgid "Publication location"
 msgstr ""
 
-#: rust/src/bibtex.rs:79
+#: src/references/bibtex/schema.rs:48
 msgid "ISBN"
 msgstr ""
 
-#: rust/src/bibtex.rs:80
+#: src/references/bibtex/schema.rs:49
 msgid "Chapter"
 msgstr ""
 
-#: rust/src/bibtex.rs:81
+#: src/references/bibtex/schema.rs:50
 msgid "Website or organization"
 msgstr ""
 
-#: rust/src/bibtex.rs:82
+#: src/references/bibtex/schema.rs:51
 msgid "Organization"
 msgstr ""
 
-#: rust/src/bibtex.rs:83
+#: src/references/bibtex/schema.rs:52
 msgid "University or academic institution"
 msgstr ""
 
-#: rust/src/bibtex.rs:84
+#: src/references/bibtex/schema.rs:53 src/app/window/presentation/reference_pages.rs:173
+#: src/app/window/references/authors.rs:101 src/app/window/references/authors.rs:108
+#: src/app/window/references/authors.rs:246
 msgid "Institution"
 msgstr ""
 
-#: rust/src/bibtex.rs:85
+#: src/references/bibtex/schema.rs:54
 msgid "Report type"
 msgstr ""
 
-#: rust/src/bibtex.rs:86
+#: src/references/bibtex/schema.rs:55
 msgid "Month"
 msgstr ""
 
-#: rust/src/bibtex.rs:87
+#: src/references/bibtex/schema.rs:56
 msgid "Note"
 msgstr ""
 
-#: rust/src/bibtex.rs:88
+#: src/references/bibtex/schema.rs:57
 msgid "Publication method"
 msgstr ""
 
-#: rust/src/bibtex.rs:89
+#: src/references/bibtex/schema.rs:58
 msgid "Access date"
 msgstr ""
 
-#: rust/src/bibtex.rs:90
+#: src/references/bibtex/schema.rs:59
 msgid "Proceedings title"
 msgstr ""
 
-#: rust/src/bibtex.rs:91
+#: src/references/bibtex/schema.rs:60
 msgid "Book title"
 msgstr ""
 
-#: rust/src/editor.rs:416
+#: src/ui/editor/construction.rs:265
 msgid "New document"
 msgstr ""
 
-#: rust/src/editor.rs:417
+#: src/ui/editor/construction.rs:266
 msgid "Introduction"
 msgstr ""
 
-#: rust/src/editor.rs:418
+#: src/ui/editor/construction.rs:267
 msgid "Start writing here."
 msgstr ""
 
-#: rust/src/pdf_preview.rs:114
+#: src/ui/pdf_preview.rs:202
 msgid "Previous page"
 msgstr ""
 
-#: rust/src/pdf_preview.rs:118
+#: src/ui/pdf_preview.rs:206
 msgid "Next page"
 msgstr ""
 
-#: rust/src/pdf_preview.rs:207
+#: src/ui/pdf_preview.rs:213
 msgid "Zoom out"
 msgstr ""
 
-#: rust/src/pdf_preview.rs:212
+#: src/ui/pdf_preview.rs:218
 msgid "Zoom in"
 msgstr ""
 
-#: rust/src/pdf_preview.rs:128
+#: src/ui/pdf_preview.rs:229 src/app/window/actions.rs:370
 msgid "The compiled PDF will appear here"
 msgstr ""
 
-#: rust/src/pdf_preview.rs:240
+#: src/ui/pdf_preview.rs:511
 msgid "The PDF has no pages."
 msgstr ""
 
-#: rust/src/pdf_preview.rs:258
+#: src/ui/pdf_preview.rs:541
 msgid "PDF opened in the default viewer"
 msgstr ""
 
-#: rust/src/window.rs:164
+#: src/app/window/mod.rs:164
 msgid "Compile the document to create the PDF."
 msgstr ""
 
-#: rust/src/window.rs:165 rust/src/window.rs:1160
+#: src/app/window/mod.rs:386 src/app/window/presentation/build_status.rs:231
 msgid "Not built yet"
 msgstr ""
 
-#: rust/src/window.rs:218
+#: src/app/window/presentation/editor_page.rs:24
 msgid "Find in document"
 msgstr ""
 
-#: rust/src/window.rs:227
+#: src/app/window/presentation/navigation.rs:70
 msgid "Main menu"
 msgstr ""
 
-#: rust/src/window.rs:379
+#: src/app/window/mod.rs:462 src/app/window/preferences.rs:277
 msgid "About Ovenbird"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:301
 msgid "Created by Diego Pereira do Nascimento"
 msgstr ""
 
-#: rust/src/window.rs:381
+#: src/app/window/mod.rs:464
 msgid "Dedicated to my wife, Karina, who always encourages me to go further."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:466
 msgid "Report an issue"
 msgstr ""
 
-#: rust/src/window.rs:384
+#: src/app/window/mod.rs:467
 msgid "Project repository"
 msgstr ""
 
-#: rust/src/window.rs:385
+#: src/app/window/mod.rs:468
 msgid "Project website"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:469
 msgid "Project creator's website"
 msgstr ""
 
-#: rust/src/window.rs:234
+#: src/app/window/mod.rs:234
 msgid "WORKSPACE"
 msgstr ""
 
-#: rust/src/window.rs:241
+#: src/references/bibtex/schema.rs:33 src/ui/editor.rs:2 src/ui/editor.rs:29
+#: src/ui/editor.rs:30 src/ui/editor.rs:36 src/ui/editor.rs:78 src/ui/editor.rs:80
+#: src/ui/editor.rs:85 src/ui/editor.rs:86 src/ui/editor.rs:168 src/ui/editor.rs:169
+#: src/ui/editor/construction.rs:3 src/ui/editor/construction.rs:9
+#: src/ui/editor/construction.rs:108 src/ui/editor/construction.rs:112
+#: src/ui/editor/construction.rs:122 src/ui/editor/construction.rs:123
+#: src/ui/editor/construction.rs:158 src/ui/editor/construction.rs:159
+#: src/ui/editor/document.rs:3 src/ui/editor/document.rs:16 src/ui/editor/document.rs:69
+#: src/ui/editor/document.rs:79 src/ui/editor/document.rs:82 src/ui/editor/document.rs:108
+#: src/ui/editor/document.rs:109 src/ui/editor/document.rs:118 src/ui/editor/document.rs:210
+#: src/ui/editor/document.rs:211 src/ui/editor/document.rs:219 src/ui/editor/document.rs:220
+#: src/ui/editor/editing.rs:3 src/ui/editor/editing.rs:39 src/ui/editor/editing.rs:64
+#: src/ui/editor/editing.rs:114 src/ui/editor/editing.rs:136 src/ui/editor/editing.rs:201
+#: src/ui/editor/history.rs:3 src/ui/editor/history.rs:16 src/ui/editor/history.rs:102
+#: src/ui/editor/history.rs:104 src/ui/editor/history.rs:105 src/ui/editor/history.rs:114
+#: src/ui/editor/history.rs:115 src/ui/editor/history.rs:116 src/ui/editor/history_helpers.rs:6
+#: src/ui/editor/history_helpers.rs:7 src/ui/editor/history_helpers.rs:8
+#: src/ui/editor/search.rs:3 src/ui/editor/search.rs:42 src/ui/editor/search.rs:46
+#: src/history.rs:4 src/history.rs:8 src/history.rs:12 src/history.rs:19 src/history.rs:25
+#: src/history.rs:32 src/history.rs:33 src/history.rs:53 src/history.rs:81 src/history.rs:89
+#: src/tests.rs:4 src/tests.rs:360 src/tests.rs:364 src/tests.rs:366 src/app/window/mod.rs:18
+#: src/app/window/mod.rs:19 src/app/window/mod.rs:34 src/app/window/mod.rs:42
+#: src/app/window/mod.rs:89 src/app/window/mod.rs:246 src/app/window/mod.rs:304
+#: src/app/window/mod.rs:358 src/app/window/mod.rs:535 src/app/window/mod.rs:542
+#: src/app/window/mod.rs:546 src/app/window/mod.rs:850 src/app/window/mod.rs:852
+#: src/app/window/actions.rs:171 src/app/window/actions.rs:180 src/app/window/actions.rs:361
+#: src/app/window/documents.rs:153 src/app/window/editor.rs:53
+#: src/app/window/preferences.rs:189 src/app/window/preferences.rs:196
+#: src/app/window/preferences.rs:204 src/app/window/presentation/navigation.rs:84
+#: src/app/window/presentation/editor_page.rs:3 src/app/window/project_files/create.rs:44
+#: src/app/window/project_files/operations.rs:124
+#: src/app/window/project_files/operations.rs:129 src/app/window/project_files/templates.rs:231
 msgid "Editor"
 msgstr ""
 
-#: rust/src/window.rs:360
+#: src/app/window/preferences.rs:20 src/app/window/presentation/header.rs:11
 msgid "LaTeX editor"
 msgstr ""
 
-#: rust/src/window.rs:247
+#: src/app/window/presentation/navigation.rs:111
 msgid "Project files"
 msgstr ""
 
-#: rust/src/window.rs:255
+#: src/app/window/presentation/navigation.rs:119
 msgid "Create files and folders"
 msgstr ""
 
-#: rust/src/window.rs:271
+#: src/app/window/preferences.rs:20
 msgid "References"
 msgstr ""
 
-#: rust/src/window.rs:284
+#: src/app/window/mod.rs:284
 msgid "LaTeX · local references"
 msgstr ""
 
-#: rust/src/window.rs:345 rust/src/window.rs:1657
+#: src/app/window/presentation/navigation.rs:267 src/app/window/project_files/context.rs:38
+#: src/app/window/project_files/create.rs:165
 msgid "New folder"
 msgstr ""
 
-#: rust/src/window.rs:363
+#: src/app/mod.rs:44 src/ui/editor.rs:169 src/ui/editor/construction.rs:112
+#: src/ui/editor/construction.rs:122 src/ui/editor/construction.rs:158
+#: src/ui/editor/document.rs:69 src/ui/editor/document.rs:82 src/ui/editor/document.rs:210
+#: src/ui/editor/document.rs:219 src/ui/editor/history.rs:104 src/ui/editor/history.rs:114
+#: src/ui/editor/search.rs:42 src/ui/editor/visual.rs:114 src/history.rs:13 src/main.rs:5
+#: src/tests.rs:364 src/app/window/actions.rs:171 src/app/window/documents.rs:153
+#: src/app/window/editor.rs:53 src/app/window/presentation/editor_page.rs:13
+#: src/app/window/project_files/operations.rs:129
 msgid "Code"
 msgstr ""
 
-#: rust/src/window.rs:366
+#: src/ui/editor.rs:168 src/ui/editor/construction.rs:159 src/ui/editor/document.rs:109
+#: src/ui/editor/document.rs:118 src/ui/editor/document.rs:211 src/ui/editor/document.rs:220
+#: src/ui/editor/editing.rs:39 src/ui/editor/editing.rs:64 src/ui/editor/editing.rs:114
+#: src/ui/editor/editing.rs:136 src/ui/editor/editing.rs:201 src/ui/editor/history.rs:16
+#: src/ui/editor/history.rs:102 src/ui/editor/history.rs:105 src/ui/editor/history.rs:115
+#: src/ui/editor/history.rs:116 src/ui/editor/search.rs:46 src/ui/editor/visual.rs:114
+#: src/history.rs:14 src/app/window/actions.rs:180 src/app/window/actions.rs:186
+#: src/app/window/presentation/editor_page.rs:16
 msgid "Visual"
 msgstr ""
 
-#: rust/src/window.rs:371
+#: src/app/window/presentation/editor_page.rs:27
 msgid ""
 "Switch modes at any time without creating another version of the document"
 msgstr ""
 
-#: rust/src/window.rs:384
+#: src/app/window/presentation/editor_page.rs:41
 msgid "Find in document…"
 msgstr ""
 
-#: rust/src/window.rs:398
+#: src/app/window/presentation/editor_page.rs:56
 msgid "Close search"
 msgstr ""
 
-#: rust/src/window.rs:416
+#: src/app/window/presentation/editor_page.rs:76
 msgid "Normal text"
 msgstr ""
 
-#: rust/src/window.rs:433
+#: src/app/window/presentation/editor_page.rs:102
 msgid "Math"
 msgstr ""
 
-#: rust/src/window.rs:438
+#: src/app/window/presentation/editor_page.rs:107
 msgid "Math symbols"
 msgstr ""
 
-#: rust/src/window.rs:441 rust/src/window.rs:2098
+#: src/app/window/presentation/editor_page.rs:110
+#: src/app/window/presentation/editor_page.rs:129
 msgid "Insert citation"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:67
 msgid "Citation"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:69
 msgid "Bibliographic reference"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:78
 msgid "Bibliographic reference format"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/presentation/build_status.rs:108
 msgid "Add bibliographic reference"
 msgstr ""
 
-#: rust/src/window.rs:442
+#: src/app/window/presentation/editor_page.rs:111
+#: src/app/window/presentation/editor_page.rs:130
 msgid "Find and insert a bibliography reference"
 msgstr ""
 
-#: rust/src/window.rs:448
+#: src/app/window/presentation/editor_page.rs:117
 msgid "Lists and indentation"
 msgstr ""
 
-#: rust/src/window.rs:453
+#: src/app/window/presentation/editor_page.rs:122
 msgid "More"
 msgstr ""
 
-#: rust/src/window.rs:553
+#: src/app/window/presentation/navigation.rs:159
 msgid "Local library"
 msgstr ""
 
-#: rust/src/window.rs:557
+#: src/app/window/presentation/navigation.rs
 msgid "Your references stay on this computer and remain available offline."
 msgstr ""
 
-#: rust/src/window.rs:563 rust/src/window.rs:2103
+#: src/app/window/presentation/reference_pages.rs:45
+#: src/app/window/references/list/picker.rs:51
 msgid "Search references…"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:120
 msgid "Search tags…"
 msgstr ""
 
+#: src/app/window/references/library.rs:231
 msgid "No tags match your search."
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:49
 msgid "Tag"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:50
+#: src/app/window/presentation/reference_pages.rs:125
+#: src/app/window/presentation/reference_pages.rs:175
 msgid "Sort by"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:49
 msgid "Author"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:4
 msgid "Ascending"
 msgstr ""
 
+#: src/app/window/presentation/reference_pages.rs:5
 msgid "Descending"
 msgstr ""
 
+#: src/app/window/references/library.rs:120
 msgid "All authors"
 msgstr ""
 
+#: src/app/window/references/library.rs:125
 msgid "All years"
 msgstr ""
 
+#: src/app/window/references/library.rs:130
 msgid "All tags"
 msgstr ""
 
+#: src/app/window/references/library.rs:135
 msgid "All types"
 msgstr ""
 
-#: rust/src/window.rs:566
+#: src/app/window/presentation/reference_pages.rs:37
+#: src/app/window/references/list/picker.rs:236
 msgid "Add reference"
 msgstr ""
 
+#: src/app/window/presentation/navigation.rs:167
 msgid "View all references"
 msgstr ""
 
+#: src/app/window/mod.rs:477
 msgid "Add"
 msgstr ""
 
+#: src/app/window/mod.rs:478 src/app/window/presentation/build_status.rs:96
 msgid "Add a reference to the local library"
 msgstr ""
 
-#: rust/src/window.rs:569
+#: src/app/window/references/list/picker.rs:252
 msgid "Import BibTeX"
 msgstr ""
 
-#: rust/src/window.rs:572
+#: src/app/window/references/transfer.rs:153
 msgid "Export BibTeX"
 msgstr ""
 
-#: rust/src/window.rs:1933 rust/src/window.rs:7901
+#: src/app/window/references/transfer.rs:9
 msgid "Import references"
 msgstr ""
 
-#: rust/src/window.rs:1934 rust/src/window.rs:7906
+#: src/app/window/references/transfer.rs:14
 msgid "Export references"
 msgstr ""
 
-#: rust/src/window.rs:7902
+#: src/app/window/references/transfer.rs:10
 msgid "Choose a format to import."
 msgstr ""
 
-#: rust/src/window.rs:7907
+#: src/app/window/references/transfer.rs:15
 msgid "Choose a format to export."
 msgstr ""
 
-#: rust/src/window.rs:7951
+#: src/app/window/references/transfer.rs:59
 msgid "Standard format for bibliographic references."
 msgstr ""
 
-#: rust/src/window.rs:7979
+#: src/app/window/references/transfer.rs:87
 msgid "Platform guides"
 msgstr ""
 
+#: src/app/window/references/library.rs:161
 msgid "No references match the current search and filters."
 msgstr ""
 
-#: rust/src/window.rs:601
+#: src/app/window/presentation/header.rs:45
 msgid "Show or hide the sidebar"
 msgstr ""
 
-#: rust/src/window.rs:604
+#: src/app/window/presentation/header.rs:65
 msgid "Save document"
 msgstr ""
 
-#: rust/src/window.rs:617
+#: src/app/window/presentation/navigation.rs
 msgid "Compile document"
 msgstr ""
 
-#: rust/src/window.rs:621
+#: src/app/window/presentation/header.rs:28 src/app/window/presentation/build_status.rs:112
 msgid "Compile and create PDF"
 msgstr ""
 
-#: rust/src/window.rs:636 rust/src/window.rs:2651
+#: src/app/window/mod.rs:460 src/app/window/latex_tools.rs:5
 msgid "Export PDF"
 msgstr ""
 
-#: rust/src/window.rs:646
+#: src/app/window/presentation/navigation.rs
 msgid "Document and build details"
 msgstr ""
 
-#: rust/src/window.rs:652 rust/src/window.rs:1159 rust/src/window.rs:1168
-#: rust/src/window.rs:1218 rust/src/window.rs:1315 rust/src/window.rs:1899
-#: rust/src/window.rs:2195 rust/src/window.rs:2528 rust/src/window.rs:2529
-#: rust/src/window.rs:2623
+#: src/app/window/mod.rs:308 src/app/window/documents.rs:123 src/app/window/documents.rs:159
+#: src/app/window/documents.rs:167 src/app/window/documents.rs:286
+#: src/app/window/documents.rs:469 src/app/window/project_files/templates.rs:211
+#: src/app/window/references/library.rs:60
 msgid "Ready"
 msgstr ""
 
-#: rust/src/window.rs:663
+#: src/app/window/presentation/build_status.rs:24
 msgid "Current document"
 msgstr ""
 
-#: rust/src/window.rs:667 rust/src/window.rs:751
+#: src/app/window/presentation/build_status.rs:199
 msgid "New document not saved yet"
 msgstr ""
 
-#: rust/src/window.rs:683
+#: src/app/window/presentation/build_status.rs:50
 msgid "Compiler"
 msgstr ""
 
-#: rust/src/window.rs:683
+#: src/app/window/mod.rs:113 src/app/window/mod.rs:149
+#: src/app/window/presentation/build_status.rs:3 src/app/window/presentation/build_status.rs:76
 msgid "Status"
 msgstr ""
 
-#: rust/src/window.rs:683
+#: src/app/window/presentation/build_status.rs:50
 msgid "Last build"
 msgstr ""
 
-#: rust/src/window.rs:743 rust/src/window.rs:767
+#: src/references/bibtex/mod.rs:15 src/references/bibtex/model.rs:51
+#: src/references/bibtex/model.rs:53 src/references/bibtex/model.rs:59
+#: src/references/bibtex/parser.rs:30 src/references/bibtex/parser.rs:56
+#: src/references/bibtex/parser.rs:156 src/references/bibtex/parser.rs:227
+#: src/latex/build.rs:209 src/latex/build.rs:430 src/ui/editor/construction.rs:19
+#: src/ui/pdf_preview.rs:31 src/ui/pdf_preview.rs:65 src/references/library.rs:123
+#: src/references/library.rs:124 src/references/library.rs:132 src/references/library.rs:133
+#: src/references/library.rs:142 src/references/library.rs:143 src/references/library.rs:149
+#: src/references/library.rs:151 src/references/library.rs:170 src/references/library.rs:182
+#: src/references/library.rs:186 src/app/window/mod.rs:778 src/app/window/mod.rs:779
+#: src/app/window/latex_tools.rs:63 src/app/window/latex_tools.rs:122
+#: src/app/window/latex_tools.rs:134 src/app/window/preferences.rs:211
+#: src/app/window/presentation/build_status.rs:175
+#: src/app/window/presentation/build_status.rs:182
+#: src/app/window/presentation/build_status.rs:218
+#: src/app/window/presentation/build_status.rs:232
 msgid "Error"
 msgstr ""
 
-#: rust/src/window.rs:744 rust/src/window.rs:768
+#: src/app/window/presentation/build_status.rs:178
 msgid "Modified"
 msgstr ""
 
-#: rust/src/window.rs:753
+#: src/app/window/preferences.rs:42
 msgid "No project folder selected"
 msgstr ""
 
-#: rust/src/window.rs:754
+#: src/app/window/preferences.rs:43
 msgid "Save the document to set the project file."
 msgstr ""
 
-#: rust/src/window.rs:755
+#: src/app/window/preferences.rs:44
 msgid ""
 "File: %s\n"
 "Project: %s"
 msgstr ""
 
-#: rust/src/window.rs:760
+#: src/app/window/presentation/build_status.rs:48
 msgid "Not found"
 msgstr ""
 
-#: rust/src/window.rs:762
+#: src/app/window/preferences.rs:51
 msgid "%s · local changes pending"
 msgstr ""
 
-#: rust/src/window.rs:783
+#: src/app/window/preferences.rs:72
 msgid "Just now"
 msgstr ""
 
-#: rust/src/window.rs:1000
+#: src/app/window/actions.rs:480
 msgid "Match found"
 msgstr ""
 
-#: rust/src/window.rs:1000
+#: src/app/window/actions.rs:482
 msgid "No results"
 msgstr ""
 
-#: rust/src/window.rs:1018
+#: src/app/window/mod.rs:461 src/app/window/actions.rs:508
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: rust/src/window.rs:1019 rust/src/window.rs:2099
+#: src/app/window/actions.rs:512 src/app/window/latex_tools.rs:220
+#: src/app/window/preferences.rs:10 src/app/window/references/transfer.rs:25
+#: src/app/window/references/list/picker.rs:43
 msgid "Close"
 msgstr ""
 
-#: rust/src/window.rs:1046 rust/src/window.rs:1085 rust/src/window.rs:1243
-#: rust/src/window.rs:1590 rust/src/window.rs:1658 rust/src/window.rs:1707
-#: rust/src/window.rs:1770 rust/src/window.rs:1851 rust/src/window.rs:1947
-#: rust/src/window.rs:2032 rust/src/window.rs:2073 rust/src/window.rs:2314
-#: rust/src/window.rs:2469 rust/src/window.rs:2652
+#: src/app/window/dialogs.rs:17 src/app/window/dialogs.rs:81 src/app/window/dialogs.rs:116
+#: src/app/window/dialogs.rs:192 src/app/window/dialogs.rs:323 src/app/window/dialogs.rs:368
+#: src/app/window/documents.rs:16 src/app/window/documents.rs:350
+#: src/app/window/latex_tools.rs:9 src/app/window/project_files/create.rs:55
+#: src/app/window/project_files/create.rs:169 src/app/window/project_files/operations.rs:9
+#: src/app/window/project_files/templates.rs:11 src/app/window/project_files/templates.rs:146
+#: src/app/window/references/authors.rs:28 src/app/window/references/authors.rs:329
+#: src/app/window/references/tags.rs:17 src/app/window/references/editor.rs:55
 msgid "Cancel"
 msgstr ""
 
-#: rust/src/window.rs:1048
+#: src/app/window/preferences.rs:318
 msgid "LaTeX, BibTeX, and style files"
 msgstr ""
 
-#: rust/src/window.rs:1077 rust/src/window.rs:1302
+#: src/app/window/actions.rs:328 src/app/window/dialogs.rs:5 src/app/window/documents.rs:454
 msgid "A document save is still in progress."
 msgstr ""
 
-#: rust/src/window.rs:1084
+#: src/app/window/dialogs.rs:13
 msgid "Unsaved changes"
 msgstr ""
 
-#: rust/src/window.rs:1086
+#: src/app/window/dialogs.rs:18
 msgid "Discard"
 msgstr ""
 
-#: rust/src/window.rs:1087
+#: src/app/window/dialogs.rs:19 src/app/window/references/authors.rs:29
+#: src/app/window/references/tags.rs:18
 msgid "Save"
 msgstr ""
 
-#: rust/src/window.rs:1088
+#: src/app/window/dialogs.rs:20
 msgid "Save changes before continuing?"
 msgstr ""
 
-#: rust/src/window.rs:1127
+#: src/app/window/documents.rs:96
 msgid "Opening document…"
 msgstr ""
 
-#: rust/src/window.rs:1161
+#: src/app/window/presentation/navigation.rs
 msgid "This document has not been compiled yet."
 msgstr ""
 
-#: rust/src/window.rs:1169
+#: src/app/window/documents.rs:170
 msgid "Could not open the document"
 msgstr ""
 
-#: rust/src/window.rs:1205
+#: src/app/window/documents.rs:271
 msgid "Loading project…"
 msgstr ""
 
-#: rust/src/window.rs:1222 rust/src/window.rs:1386 rust/src/window.rs:2698
+#: src/app/window/documents.rs:301 src/app/window/latex_tools.rs:66
+#: src/app/window/project_files/tree.rs:415 src/app/window/project_files/tree.rs:423
 msgid "Could not list the project folder"
 msgstr ""
 
-#: rust/src/window.rs:1235
+#: src/app/window/documents.rs:332
 msgid "This project has no .tex document yet."
 msgstr ""
 
-#: rust/src/window.rs:1241
+#: src/app/window/documents.rs:344
 msgid "Choose main document"
 msgstr ""
 
-#: rust/src/window.rs:1244
+#: src/app/window/dialogs.rs:191 src/app/window/documents.rs:351
+#: src/app/window/project_files/context.rs:53
 msgid "Open"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:452
 msgid "Open document"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:454
 msgid "Open project folder"
 msgstr ""
 
-#: rust/src/window.rs:1306
+#: src/app/window/documents.rs:459
 msgid "Saving…"
 msgstr ""
 
-#: rust/src/window.rs:1325
+#: src/app/window/documents.rs:481
 msgid "The document changed while it was being saved. Save again."
 msgstr ""
 
-#: rust/src/window.rs:1333
+#: src/app/window/documents.rs:490
 msgid "Document saved"
 msgstr ""
 
-#: rust/src/window.rs:1346
+#: src/app/window/project_files/tree.rs:333
 msgid "Open a project folder to browse its files."
 msgstr ""
 
-#: rust/src/window.rs:1353
+#: src/app/window/project_files/tree.rs:343
 msgid "Loading project files…"
 msgstr ""
 
-#: rust/src/window.rs:1379
+#: src/app/window/project_files/tree.rs:370
 msgid "This project has no files yet. Use + to create one."
 msgstr ""
 
-#: rust/src/window.rs:1426
+#: src/app/window/project_files/tree.rs:84
 msgid ""
 "This file is listed as a project resource and cannot be edited in Ovenbird "
 "yet."
 msgstr ""
 
-#: rust/src/window.rs:1463 rust/src/window.rs:1706 rust/src/window.rs:1708
+#: src/app/window/project_files/context.rs:109 src/app/window/project_files/operations.rs:5
+#: src/app/window/project_files/operations.rs:10
 msgid "Rename"
 msgstr ""
 
-#: rust/src/window.rs:1463
+#: src/app/window/project_files/context.rs:118 src/app/window/project_files/operations.rs:70
 msgid "Move to Trash"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/operations.rs:68 src/app/window/references/tags.rs:72
+#: src/app/window/references/details.rs:245
 msgid "Confirm deletion"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/operations.rs:61
 msgid "Move ‘%s’ to Trash? You can restore it later."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/operations.rs:59
 msgid "Move folder ‘%s’ and its contents to Trash?"
 msgstr ""
 
-#: rust/src/window.rs:1591 rust/src/window.rs:1659 rust/src/window.rs:1852
+#: src/app/window/project_files/create.rs:56 src/app/window/project_files/create.rs:170
+#: src/app/window/project_files/templates.rs:147 src/app/window/references/editor/author.rs:64
+#: src/app/window/references/editor/tag.rs:61
 msgid "Create"
 msgstr ""
 
-#: rust/src/window.rs:1599
+#: src/app/window/project_files/create.rs:65
 msgid "File name in the selected folder"
 msgstr ""
 
-#: rust/src/window.rs:1612
+#: src/app/window/project_files/create.rs:83
 msgid "Enter a valid file name"
 msgstr ""
 
-#: rust/src/window.rs:1634
+#: src/app/window/project_files/create.rs:126
 msgid "File created"
 msgstr ""
 
-#: rust/src/window.rs:1637
+#: src/app/window/project_files/create.rs:131
 msgid "Could not create the file"
 msgstr ""
 
-#: rust/src/window.rs:1662
+#: src/app/window/project_files/create.rs:173
 msgid "Folder name"
 msgstr ""
 
-#: rust/src/window.rs:1675
+#: src/app/window/project_files/create.rs:190
 msgid "Enter a valid folder name"
 msgstr ""
 
-#: rust/src/window.rs:1690
+#: src/app/window/project_files/create.rs:211
 msgid "Folder created"
 msgstr ""
 
-#: rust/src/window.rs:1693
+#: src/app/window/project_files/create.rs:216
 msgid "Could not create the folder"
 msgstr ""
 
-#: rust/src/window.rs:1761
+#: src/app/window/project_files/operations.rs:96
 msgid "Moved to Trash"
 msgstr ""
 
-#: rust/src/window.rs:1763
+#: src/app/window/project_files/operations.rs:99
 msgid "Could not move to Trash"
 msgstr ""
 
-#: rust/src/window.rs:1768 rust/src/window.rs:1850
+#: src/app/window/mod.rs:451 src/app/window/project_files/templates.rs:5
+#: src/app/window/project_files/templates.rs:142
 msgid "New project"
 msgstr ""
 
-#: rust/src/window.rs:1771
+#: src/app/window/project_files/templates.rs:12
 msgid "Continue"
 msgstr ""
 
-#: rust/src/window.rs:1779
+#: src/app/window/project_files/templates.rs:21
 msgid ""
 "Choose a starting point. Template files are copied into a local project "
 "folder."
 msgstr ""
 
-#: rust/src/window.rs:1785
+#: src/app/window/project_files/templates.rs:29
 msgid "Blank LaTeX document"
 msgstr ""
 
-#: rust/src/window.rs:1785
+#: src/app/window/project_files/templates.rs:30
 msgid "Start a new document with a simple article structure."
 msgstr ""
 
-#: rust/src/window.rs:1786
+#: src/app/window/project_files/templates.rs:34
 msgid "ABNT · abnTeX2"
 msgstr ""
 
-#: rust/src/window.rs:1786
+#: src/app/window/project_files/templates.rs:35
 msgid ""
 "Academic work, articles, reports, and research projects based on ABNT rules."
 msgstr ""
 
-#: rust/src/window.rs:1787
+#: src/app/window/project_files/templates.rs:39
 msgid "IEEE · IEEEtran"
 msgstr ""
 
-#: rust/src/window.rs:1787
+#: src/app/window/project_files/templates.rs:40
 msgid "IEEE conference and journal papers using the IEEEtran class."
 msgstr ""
 
-#: rust/src/window.rs:1788
+#: src/app/window/project_files/templates.rs:44
 msgid "ACM · acmart"
 msgstr ""
 
-#: rust/src/window.rs:1788
+#: src/app/window/project_files/templates.rs:45
 msgid "ACM journal and conference papers using the acmart class."
 msgstr ""
 
-#: rust/src/window.rs:1789
+#: src/app/window/project_files/templates.rs:49
 msgid "Elsevier · elsarticle"
 msgstr ""
 
-#: rust/src/window.rs:1789
+#: src/app/window/project_files/templates.rs:50
 msgid "Elsevier manuscripts using the elsarticle package."
 msgstr ""
 
-#: rust/src/window.rs:1790
+#: src/app/window/project_files/templates.rs:54
 msgid "Springer Nature"
 msgstr ""
 
-#: rust/src/window.rs:1790
+#: src/app/window/project_files/templates.rs:55
 msgid "Springer Nature journal article templates and sample files."
 msgstr ""
 
-#: rust/src/window.rs:1816
+#: src/app/window/project_files/templates.rs:83
 msgid "Source"
 msgstr ""
 
-#: rust/src/window.rs:1828
+#: src/app/window/project_files/templates.rs:99
 msgid ""
 "Journal and conference requirements can differ. Check the current author "
 "instructions before submission."
 msgstr ""
 
-#: rust/src/window.rs:1869
+#: src/app/window/project_files/templates.rs:168
 msgid "Enter a valid project name"
 msgstr ""
 
-#: rust/src/window.rs:1879
+#: src/app/window/project_files/templates.rs:188
 msgid "Creating project"
 msgstr ""
 
-#: rust/src/window.rs:1891
+#: src/app/window/project_files/templates.rs:203
 msgid "Preparing template project…"
 msgstr ""
 
-#: rust/src/window.rs:1895
+#: src/app/window/project_files/templates.rs:207
 msgid "Creating project…"
 msgstr ""
 
-#: rust/src/window.rs:1905 rust/src/window.rs:1932
+#: src/app/window/project_files/templates.rs:223 src/app/window/project_files/templates.rs:267
 msgid "Could not create the project"
 msgstr ""
 
-#: rust/src/window.rs:1946 rust/src/window.rs:1948
+#: src/app/window/dialogs.rs:112 src/app/window/dialogs.rs:117
 msgid "Insert link"
 msgstr ""
 
-#: rust/src/window.rs:1954
+#: src/app/window/dialogs.rs:129
 msgid "Link text"
 msgstr ""
 
-#: rust/src/window.rs:1957
+#: src/app/window/dialogs.rs:132
 msgid "Text"
 msgstr ""
 
-#: rust/src/window.rs:1969
+#: src/app/window/dialogs.rs:145
 msgid "Enter a URL"
 msgstr ""
 
-#: rust/src/window.rs:1983
+#: src/app/window/dialogs.rs:226
 msgid "Open a project folder before inserting an image."
 msgstr ""
 
-#: rust/src/window.rs:1987
+#: src/app/window/dialogs.rs:231
 msgid "The image name is invalid."
 msgstr ""
 
-#: rust/src/window.rs:2016
+#: src/app/window/dialogs.rs:292
 msgid "Image copied to the project. Reopen the document to insert it."
 msgstr ""
 
-#: rust/src/window.rs:2025
+#: src/app/window/dialogs.rs:312
 msgid "Could not add the image to the project"
 msgstr ""
 
-#: rust/src/window.rs:2031
+#: src/app/window/mod.rs:509 src/app/window/dialogs.rs:319
 msgid "Insert table"
 msgstr ""
 
-#: rust/src/window.rs:2033
+#: src/app/window/dialogs.rs:324
 msgid "Insert"
 msgstr ""
 
-#: rust/src/window.rs:2040
+#: src/app/window/dialogs.rs:337
 msgid "Rows"
 msgstr ""
 
-#: rust/src/window.rs:2042
+#: src/app/window/dialogs.rs:339
 msgid "Columns"
 msgstr ""
 
-#: rust/src/window.rs:2074
+#: src/app/window/dialogs.rs:369
 msgid "OK"
 msgstr ""
 
-#: rust/src/window.rs:2143
+#: src/app/window/references/list/picker.rs:232
 msgid "No matching references"
 msgstr ""
 
-#: rust/src/window.rs:2176 rust/src/window.rs:2223
+#: src/app/window/references/library.rs:31 src/app/window/references/library.rs:97
+#: src/app/window/references/library.rs:196 src/app/window/references/library.rs:273
 msgid "Could not load the local library"
 msgstr ""
 
-#: rust/src/window.rs:2184 rust/src/window.rs:2213
+#: src/app/window/references/library.rs:48 src/app/window/references/library.rs:85
 msgid "The local library is busy. Try again in a moment."
 msgstr ""
 
-#: rust/src/window.rs:2187
+#: src/app/window/references/library.rs:52
 msgid "Saving references…"
 msgstr ""
 
-#: rust/src/window.rs:2202
+#: src/app/window/references/library.rs:71
 msgid "Could not save the local library"
 msgstr ""
 
-#: rust/src/window.rs:2209
+#: src/app/window/references/library.rs:79
 msgid "The local library is still loading."
 msgstr ""
 
-#: rust/src/window.rs:2229 rust/src/window.rs:2552
+#: src/app/window/references/list/view.rs:105
 msgid "Retry"
 msgstr ""
 
-#: rust/src/window.rs:2235
+#: src/app/window/references/library.rs:103 src/app/window/references/library.rs:198
+#: src/app/window/references/library.rs:275
 msgid "Loading local library…"
 msgstr ""
 
-#: rust/src/window.rs:2253
+#: src/app/window/actions.rs:194
 msgid "No references match this search."
 msgstr ""
 
-#: rust/src/window.rs:2283
+#: src/app/window/mod.rs:476 src/app/window/references/details.rs:24
+#: src/app/window/references/list/view.rs:61
 msgid "Edit reference"
 msgstr ""
 
+#: src/app/window/mod.rs:475
 msgid "New reference"
 msgstr ""
 
-#: rust/src/window.rs:2288
+#: src/app/window/references/list/view.rs:78
 msgid "Delete reference"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:239
 msgid "Delete reference ‘%s’ from the local library? This cannot be undone."
 msgstr ""
 
-#: rust/src/window.rs:2295 rust/src/window.rs:2388
+#: src/app/window/references/details.rs:254
 msgid "Reference deleted"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs
 msgid "%d local reference · %s"
 msgid_plural "%d local references · %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rust/src/window.rs:2315
+#: src/app/window/references/details.rs:247 src/app/window/references/editor.rs:46
 msgid "Delete"
 msgstr ""
 
-#: rust/src/window.rs:2328
+#: src/app/window/references/details.rs:49 src/app/window/references/editor.rs:87
 msgid "Reference type"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:18
 msgid "Reference details"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/view.rs:44
 msgid "Show reference details"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:80
 msgid "Cite this reference"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:86
 msgid "Citation format"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:90 src/app/window/references/list/picker.rs:82
 msgid "ABNT"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:91 src/app/window/references/list/picker.rs:83
 msgid "MLA"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:92 src/app/window/references/list/picker.rs:84
 msgid "AMS"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:93 src/app/window/references/list/picker.rs:85
 msgid "APA 7"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:97 src/app/window/references/list/picker.rs:89
 msgid "IEEE"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:94 src/app/window/references/list/picker.rs:86
 msgid "Chicago (author-date)"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:95 src/app/window/references/list/picker.rs:87
 msgid "Harvard (author-date)"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:96 src/app/window/references/list/picker.rs:88
 msgid "Vancouver"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:297 src/app/window/references/details.rs:179
 msgid "Copy value"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:29 src/app/window/references/list/insertion.rs:95
+#: src/app/window/references/list/insertion.rs:98
 msgid "Open a BibTeX file before adding a bibliographic reference."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/insertion.rs:108
 msgid "This reference is already in the BibTeX file."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:219
 msgid "Could not add the reference to the BibTeX file"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:123
 msgid "Copy formatted reference"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/details.rs:219
 msgid "Copied to clipboard"
 msgstr ""
 
-#: rust/src/window.rs:2343
+#: src/app/window/references/editor.rs:116
 msgid "Full title of the work"
 msgstr ""
 
-#: rust/src/window.rs:2351
+#: src/app/window/references/details.rs:54 src/app/window/references/editor.rs:132
 msgid "Citation key"
 msgstr ""
 
-#: rust/src/window.rs:2401
+#: src/app/window/references/editor/response.rs:45
 msgid "Enter the reference title"
 msgstr ""
 
-#: rust/src/window.rs:2416
+#: src/app/window/references/editor/response.rs:76
 msgid "Reference saved"
 msgstr ""
 
-#: rust/src/window.rs:2443
+#: src/app/window/references/transfer.rs:134
 msgid "Imported %d references"
 msgstr ""
 
-#: rust/src/window.rs:2445
+#: src/app/window/references/transfer.rs:139
 msgid "Could not import BibTeX"
 msgstr ""
 
-#: rust/src/window.rs:2460
+#: src/app/window/references/transfer.rs:164
 msgid "BibTeX exported"
 msgstr ""
 
-#: rust/src/window.rs:2461
+#: src/app/window/references/transfer.rs:167
 msgid "Could not export BibTeX"
 msgstr ""
 
-#: rust/src/window.rs:2652
+#: src/app/window/latex_tools.rs:8
 msgid "Export"
 msgstr ""
 
-#: rust/src/window.rs:2671
+#: src/app/window/latex_tools.rs:33
 msgid "Save the document before compiling."
 msgstr ""
 
-#: rust/src/window.rs:2707
+#: src/app/window/documents.rs:58
 msgid "Compilation is in progress."
 msgstr ""
 
-#: rust/src/window.rs:2728
+#: src/app/window/dialogs.rs:5
 msgid "%d local reference added to the temporary bibliography for this build"
 msgid_plural ""
 "%d local references added to the temporary bibliography for this build"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rust/src/window.rs:2736
+#: src/app/window/dialogs.rs:13
 msgid "%d duplicate citation key was left unchanged"
 msgid_plural "%d duplicate citation keys were left unchanged"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rust/src/window.rs:2742 rust/src/window.rs:2762
+#: src/app/window/latex_tools.rs:130
 msgid "Compilation finished"
 msgstr ""
 
-#: rust/src/window.rs:2748 rust/src/window.rs:2755
+#: src/app/window/latex_tools.rs:116 src/app/window/latex_tools.rs:123
 msgid "Could not export PDF"
 msgstr ""
 
-#: rust/src/window.rs:2751
+#: src/app/window/latex_tools.rs:119
 msgid "PDF exported"
 msgstr ""
 
-#: rust/src/window.rs:2766
+#: src/app/window/documents.rs:117
 msgid "Could not open the PDF"
 msgstr ""
 
-#: rust/src/window.rs:2767
+#: src/app/window/latex_tools.rs:133
 msgid "Could not open the compiled PDF"
 msgstr ""
 
-#: rust/src/window.rs:2768
+#: src/app/window/dialogs.rs:45
 msgid "Could not open the PDF preview"
 msgstr ""
 
-#: rust/src/window.rs:2775 rust/src/window.rs:2776
+#: src/app/window/dialogs.rs:52 src/app/window/dialogs.rs:53
 msgid "Could not compile the document"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:167 src/app/window/latex_tools.rs:214
+#: src/app/window/presentation/build_status.rs:176
 msgid "PDF generation failed"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:326
 msgid "PDF generation failed: Image on line %d was not found."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:365
 msgid "PDF generation failed: The document contains errors that prevent compilation."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:152
 msgid "PDF generation failed: Compilation stopped unexpectedly."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:344
 msgid "PDF generation failed: Compilation timed out."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:199
 msgid "%d more lines have missing citations."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:254
 msgid "%d additional citation problems are not shown."
 msgstr ""
 
-#: rust/src/build.rs
+#: src/latex/build.rs:685
 msgid "No LaTeX compiler was found. Install latexmk, Tectonic, or TeX Live."
 msgstr ""
 
-#: rust/src/build.rs
+#: src/latex/build.rs:778
 msgid "This document uses biblatex and needs Biber. Install Biber, latexmk, or Tectonic."
 msgstr ""
 
-#: rust/src/build.rs
+#: src/latex/build.rs:807
 msgid "This document needs BibTeX. Install BibTeX, latexmk, or Tectonic."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:181
 msgid "Citation on line %d has no bibliographic reference in the document."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:194
 msgid "Citations on lines %s have no bibliographic references in the document."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:247
 msgid "Line %d: %s"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:216
 msgid "Could not add the reference to the document"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/insertion.rs:11
+#: src/app/window/references/list/insertion.rs:31
 msgid "Save the document before inserting a citation."
 msgstr ""
 
-#: rust/src/window.rs:2783
+#: src/app/window/latex_tools.rs:284
 msgid "Open or create a LaTeX project before compiling."
 msgstr ""
 
-#: rust/src/window.rs:2789
+#: src/app/window/dialogs.rs:66
 msgid "Check the build output"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/actions.rs:186
 msgid "Visual mode is available only for LaTeX documents."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/dialogs.rs:183
 msgid "Open a LaTeX document before inserting an image."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/dialogs.rs:195
 msgid "Image and PDF files"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/dialogs.rs:254
 msgid "Choose a main LaTeX document before inserting an image."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/dialogs.rs:299
 msgid "The image path cannot be represented relative to the main document."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/list/picker.rs:20 src/app/window/references/list/insertion.rs:13
+#: src/app/window/references/list/insertion.rs:46
 msgid "Open a LaTeX document before inserting a citation."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:470
 msgid "New LaTeX document"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:471
 msgid "New bibliography (.bib)"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:472
 msgid "New style file (.sty)"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:473
 msgid "Previous match"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:474
 msgid "Next match"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:479
 msgid "Bold"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:480
 msgid "Italic"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:481
 msgid "Underline"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:482
 msgid "Monospace"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:483
 msgid "Section"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:484
 msgid "Subsection"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:485
 msgid "Subsubsection"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:486
 msgid "Paragraph"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:487
 msgid "Subparagraph"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:488
 msgid "Inline math"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:489
 msgid "Display math"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:490
 msgid "α  Alpha"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:491
 msgid "β  Beta"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:492
 msgid "γ  Gamma"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:493
 msgid "π  Pi"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:494
 msgid "≤  Less than or equal to"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:495
 msgid "≥  Greater than or equal to"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:496
 msgid "≠  Not equal to"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:497
 msgid "×  Multiplication"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:498
 msgid "±  Plus or minus"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:499
 msgid "∞  Infinity"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:500
 msgid "∑  Summation"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:501
 msgid "∫  Integral"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:502
 msgid "√  Square root"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:503
 msgid "Bulleted list"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:504
 msgid "Numbered list"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:505
 msgid "Quotation block"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:506
 msgid "Increase indent"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:507
 msgid "Decrease indent"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:508 src/app/window/dialogs.rs:188
 msgid "Insert image"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:510
 msgid "LaTeX comment"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:511
 msgid "Footnote"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:512
 msgid "Review note"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:513
 msgid "Add label"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:514
 msgid "Cross-reference"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:515
 msgid "Compile"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:516
 msgid "Toggle sidebar"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:517
 msgid "Undo"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:518
 msgid "Redo"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:519
 msgid "Choose a project folder"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:520
 msgid "Choose where to create the project"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:521
 msgid "Import"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:522
 msgid "Label identifier"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:453
 msgid "Open project"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:31
 msgid "Open at startup"
 msgstr ""
 
-#: rust/src/window.rs rust/src/application_menu.rs
+#: src/app/window/preferences.rs:5
 msgid "Preferences"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:46
 msgid "Default folder for file dialogs"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:51
 msgid "Dialogs start in Downloads unless you choose another folder."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:70
 msgid "Choose folder…"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:80
 msgid "Choose default folder"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:65
 msgid "Reset"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:66
 msgid "Restore the system default folder"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:116
 msgid "No starting folder available"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:38
 msgid "Reopen last project at startup"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/preferences.rs:259 src/app/window/preferences.rs:266
 msgid "The last project folder could not be restored."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:455
 msgid "Close project"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:457
 msgid "Automatic"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:458
 msgid "Light"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:459
 msgid "Dark"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs:456
 msgid "Quit"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/actions.rs:376
 msgid "Project closed"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/presentation/build_status.rs:156 src/app/window/references/library.rs:357
+#: src/app/window/references/authors.rs:251
 msgid "%d reference"
 msgid_plural "%d references"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/context.rs:69
 msgid "Open with default application"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/context.rs:81
 msgid "Copy path"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/context.rs:98
 msgid "Show in Files"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/context.rs:88 src/app/window/references/details.rs:221
 msgid "Could not access the clipboard."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/project_files/context.rs:161
 msgid "Could not find the containing folder."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/editor/author.rs:147
 msgid "Authors"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/presentation/reference_pages.rs:32
 msgid "Manage references"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/presentation/reference_pages.rs:158
 msgid "Manage authors"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/presentation/reference_pages.rs:163
+#: src/app/window/presentation/build_status.rs:104
+#: src/app/window/references/editor/author.rs:123
 msgid "Add author"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/library.rs:385 src/app/window/references/authors.rs:225
 msgid "Edit author"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/library.rs:377 src/app/window/references/authors.rs:220
 msgid "Author details"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/presentation/reference_pages.rs:173 src/app/window/references/authors.rs:51
+#: src/app/window/references/authors.rs:59 src/app/window/references/authors.rs:234
 msgid "Full name"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:62 src/app/window/references/authors.rs:70
+#: src/app/window/references/authors.rs:239
 msgid "Name used in references"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:76
 msgid "Generate"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/library.rs:363 src/app/window/references/authors.rs:81
+#: src/app/window/references/authors.rs:88 src/app/window/references/authors.rs:242
 msgid "ORCID"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:91 src/app/window/references/authors.rs:98
+#: src/app/window/references/authors.rs:243
 msgid "Email"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/library.rs:393
 msgid "Delete author"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/library.rs:330
 msgid "No authors yet. Add authors to organize your references."
 msgstr ""
 
+#: src/app/window/references/library.rs:332
 msgid "No authors match this search."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/mod.rs
 msgid "Author name"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:187
 msgid "Author saved"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:317
 msgid "Author deleted"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:323
 msgid "Author has associated references"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:342
 msgid "The author ‘%s’ is associated with these references. Delete the author and all listed references?"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:331
 msgid "Delete author and references"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/authors.rs:380
 msgid "Deleted author and %d references"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/editor/author.rs:50
 msgid "Find authors…"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/editor/author.rs:62
 msgid "New author"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/editor/author.rs:115
 msgid "Create and select this author"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/editor/author.rs:125
 msgid "Select or create authors"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/filters/author_selection.rs:97
 msgid "Remove author from this reference"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/filters/author_selection.rs:65
 msgid "Move author up"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/filters/author_selection.rs:80
 msgid "Move author down"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/filters/author_selection.rs:137
 msgid "No matching authors"
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/latex_tools.rs:337
 msgid "PDF generation failed: An error on line %d prevents compilation and PDF generation."
 msgstr ""
 
-#: rust/src/window.rs
+#: src/app/window/references/library.rs:159
 msgid "Your library starts here: add a reference or import BibTeX."
 msgstr ""
 
-#: rust/src/storage.rs
+#: src/references/library.rs:205 src/references/library.rs:243
 msgid "The BibTeX marker “others” cannot be used as an author name."
 msgstr ""
