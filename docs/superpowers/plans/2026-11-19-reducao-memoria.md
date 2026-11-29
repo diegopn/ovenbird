@@ -6,7 +6,7 @@
 
 **Architecture:** Primeiro criar dados e medição reproduzíveis; depois comparar o alocador atual, o alocador global Rust e a interposição de `malloc`. Em seguida, reduzir alocações temporárias da busca e cópias retidas pelo editor. O alocador do Flatpak só muda se os dados confirmarem ganho.
 
-**Tech Stack:** Rust 1.92, GTK 4, Libadwaita, GtkSourceView, Meson, Flatpak e Python 3 da biblioteca padrão.
+**Tech Stack:** Rust 1.92, GTK 4, Libadwaita, GtkSourceView, Meson e Flatpak.
 
 **Spec:** `docs/superpowers/specs/2026-11-19-memory-reduction-design.md`
 
@@ -38,22 +38,22 @@
 
 **Arquivos:**
 
-- Criar: `scripts/generate-memory-fixtures.py`
-- Criar: `scripts/sample-process-memory.py`
-- Criar: `tests/test_memory_fixtures.py`
+- Criar: `src/bin/generate-memory-fixtures.rs`
+- Criar: `src/bin/sample-process-memory.rs`
+- Criar: `tests/memory_fixtures.rs`
 - Criar: `docs/performance/memory-baseline.md`
 - Atualizar após a medição: `docs/validacao-completa-ovenbird.md` (item PER-014)
 
 **Interfaces:**
 
-- `generate-memory-fixtures.py --output DIR` gera `main-long.tex`, `library-300.bib`, `library-1000.bib`, `pdf-100-pages.pdf` e `SHA256SUMS`.
-- `sample-process-memory.py PID --scenario NAME --interval-ms 250 --duration-sec N --output CSV` registra timestamp monotônico e RSS, PSS, memória privada limpa/suja e `VmHWM` em KiB; também registra o pico RSS amostrado como fallback.
+- `cargo run --bin generate-memory-fixtures -- --output DIR` gera `main-long.tex`, `library-300.bib`, `library-1000.bib`, `pdf-100-pages.pdf` e `SHA256SUMS`.
+- `cargo run --bin sample-process-memory -- PID --scenario NAME --interval-ms 250 --duration-sec N --output CSV` registra timestamp monotônico e RSS, PSS, memória privada limpa/suja e `VmHWM` em KiB; também registra o pico RSS amostrado como fallback.
 
 - [ ] **Passo 1: Escrever testes para os fixtures.** Verificar 5.000 linhas no TeX, aproximadamente 2,5 MiB, 300 e 1.000 entradas BibTeX com os mesmos campos e resumos de 1 KiB, 100 páginas PDF com uma imagem RGB de 512×512 compartilhada, e hashes que correspondem aos arquivos gerados.
-- [ ] **Passo 2: Rodar os testes e confirmar a falha.** Executar `python3 -m unittest discover -s tests -p 'test_memory_fixtures.py'`.
-- [ ] **Passo 3: Implementar o gerador com Python padrão.** Escrever o PDF mínimo diretamente com objetos, fluxos e tabela `xref`, sem dependências Python externas; gravar fixtures no diretório solicitado, nunca no diretório-fonte por padrão.
+- [ ] **Passo 2: Rodar os testes e confirmar a falha.** Executar os testes Rust de fixtures com Cargo em modo offline.
+- [ ] **Passo 3: Implementar o gerador em Rust.** Escrever o PDF mínimo diretamente com objetos, fluxos e tabela `xref`, sem dependências externas; gravar fixtures no diretório solicitado, nunca no diretório-fonte por padrão.
 - [ ] **Passo 4: Implementar o amostrador de `/proc`.** Ler `smaps_rollup` e `status`, falhar com mensagem clara quando o PID terminar ou `/proc` não estiver disponível, e fechar o CSV ao encerrar.
-- [ ] **Passo 5: Rodar a suíte Python e validar o amostrador.** Repetir o comando de testes; executar o amostrador por 1 segundo sobre o próprio processo e confirmar cabeçalho e amostras numéricas no CSV.
+- [ ] **Passo 5: Rodar os testes Rust e validar o amostrador.** Repetir os testes; executar o binário por 1 segundo sobre o próprio processo e confirmar cabeçalho e amostras numéricas no CSV.
 - [ ] **Passo 6: Registrar o protocolo baseline.** Medir em builds release e processos novos: repouso após 60 s; abrir o TeX e fazer 20 edições separadas por 800 ms; buscar `a` e `citação`; importar e pesquisar/filtrar as bibliotecas temporárias; percorrer o PDF e usar zoom 100% e 300%; abrir outro arquivo para liberar a prévia; medir novamente após 30 s. Fazer três execuções por cenário com diretórios temporários XDG separados e anotar máquina, sistema, versão, formato do pacote e medianas.
 - [ ] **Passo 7: Revisar e registrar o baseline.** Usar PSS e memória privada como métricas principais, `VmHWM` como pico RSS e máximo amostrado como fallback; separar o processo de compilação dos números do app e registrar a medição concluída em PER-014.
 

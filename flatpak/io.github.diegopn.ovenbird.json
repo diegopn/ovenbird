@@ -91,7 +91,6 @@
           "skip": [
             ".agents",
             ".aws",
-            ".codex",
             ".flatpak",
             ".flatpak-build",
             ".flatpak-builder",
