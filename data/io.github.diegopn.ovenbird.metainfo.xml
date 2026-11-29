@@ -61,6 +61,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0" date="2026-11-29" type="stable">
+      <description>
+        <p>Ovenbird uses less memory and CPU. Flatpak packages are now available for Linux x86_64 and aarch64.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-11-10" type="stable">
       <description>
         <p>Flatpak development builds now use a separate application ID from stable releases. The stable release manifest is documented alongside the local development setup.</p>
