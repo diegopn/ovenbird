@@ -134,7 +134,7 @@ pub(in crate::app::window) fn show_reference_picker(
             let term_lower = term.trim().to_lowercase();
             for entry in state.library.borrow().bibliography.entries.iter() {
                 let type_label = bibtex::reference_type_label(&entry.entry_type);
-                if !bibtex::entry_matches_search(entry, term)
+                if !bibtex::entry_matches_search_normalized(entry, &term_lower)
                     && !type_label.to_lowercase().contains(&term_lower)
                     && !entry.entry_type.to_lowercase().contains(&term_lower)
                 {

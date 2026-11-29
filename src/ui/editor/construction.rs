@@ -144,16 +144,19 @@ impl LatexEditor {
                     return;
                 }
                 let text = buffer_text(buffer);
-                runtime.borrow_mut().synchronizing = true;
-                render_visual(&text, &visual_buffer, &visual_view, &tags);
-                runtime.borrow_mut().synchronizing = false;
+                let mode = runtime.borrow().mode;
+                if mode == EditorMode::Visual {
+                    runtime.borrow_mut().synchronizing = true;
+                    render_visual(&text, &visual_buffer, &visual_view, &tags);
+                    runtime.borrow_mut().synchronizing = false;
+                }
                 runtime.borrow_mut().visual_edited = false;
                 update_dirty(&runtime, &text, &dirty_callback);
-                let mode = runtime.borrow().mode;
-                record_history(
+                record_history_with_text(
                     &runtime,
                     &source_buffer,
                     &visual_buffer,
+                    &text,
                     match mode {
                         EditorMode::Code => "typing:code",
                         EditorMode::Visual => "typing:visual",
@@ -216,7 +219,13 @@ impl LatexEditor {
                 runtime.borrow_mut().synchronizing = false;
                 runtime.borrow_mut().visual_edited = true;
                 update_dirty(&runtime, &updated, &dirty_callback);
-                record_history(&runtime, &source_buffer, &visual_buffer, "typing:visual");
+                record_history_with_text(
+                    &runtime,
+                    &source_buffer,
+                    &visual_buffer,
+                    &updated,
+                    "typing:visual",
+                );
                 notify_history(&runtime, &history_callback);
                 if let (Some(view), Some(list), Some(revealer), Some(heading), Some(error_tag)) = (
                     source_view_weak.upgrade(),

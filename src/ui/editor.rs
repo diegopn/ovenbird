@@ -125,6 +125,33 @@ mod tests {
         );
         assert!(editor.diagnostics_list.first_child().is_none());
 
+        let editor = editor_with_text("\\begin{document}\noriginal\n\\end{document}");
+        editor
+            .source_buffer
+            .set_text("\\begin{document}\nedited\n\\end{document}");
+        let visual_text = editor
+            .visual_buffer
+            .text(
+                &editor.visual_buffer.start_iter(),
+                &editor.visual_buffer.end_iter(),
+                true,
+            )
+            .to_string();
+        assert!(visual_text.contains("original"));
+        assert!(!visual_text.contains("edited"));
+
+        editor.set_mode(EditorMode::Visual);
+
+        let visual_text = editor
+            .visual_buffer
+            .text(
+                &editor.visual_buffer.start_iter(),
+                &editor.visual_buffer.end_iter(),
+                true,
+            )
+            .to_string();
+        assert!(visual_text.contains("edited"));
+
         let editor = editor_with_text("a a a");
         let buffer = editor.source_buffer.clone().upcast::<gtk::TextBuffer>();
         let start = buffer.iter_at_offset(2);

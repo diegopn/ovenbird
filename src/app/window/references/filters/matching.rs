@@ -132,9 +132,10 @@ pub(in crate::app::window) fn filtered_reference_entries(
     sort_by: u32,
     descending: bool,
 ) -> Vec<BibEntry> {
+    let search = search.trim().to_lowercase();
     let mut entries = entries
         .iter()
-        .filter(|entry| bibtex::entry_matches_search(entry, search))
+        .filter(|entry| bibtex::entry_matches_search_normalized(entry, &search))
         .filter(|entry| reference_matches_filters_with_type(entry, filters))
         .cloned()
         .collect::<Vec<_>>();
@@ -147,33 +148,60 @@ pub(in crate::app::window) fn sort_reference_entries(
     sort_by: u32,
     descending: bool,
 ) {
-    entries.sort_by(|left, right| {
+    entries.sort_by_cached_key(|entry| {
         let primary = match sort_by {
-            1 => reference_authors(left)
-                .join(" ")
-                .to_lowercase()
-                .cmp(&reference_authors(right).join(" ").to_lowercase()),
-            2 => reference_year(left)
-                .and_then(|year| year.parse::<u32>().ok())
-                .cmp(&reference_year(right).and_then(|year| year.parse::<u32>().ok())),
-            3 => reference_tag_sort_key(left).cmp(&reference_tag_sort_key(right)),
-            _ => reference_title(left)
-                .to_lowercase()
-                .cmp(&reference_title(right).to_lowercase()),
+            1 => ReferenceSortPrimary::Text(reference_authors(entry).join(" ").to_lowercase()),
+            2 => ReferenceSortPrimary::Year(
+                reference_year(entry).and_then(|year| year.parse::<u32>().ok()),
+            ),
+            3 => ReferenceSortPrimary::Tags(reference_tag_sort_key(entry)),
+            _ => ReferenceSortPrimary::Text(reference_title(entry).to_lowercase()),
         };
-        let primary = if descending {
+        ReferenceSortKey {
+            primary,
+            tie_title: (sort_by != 0).then(|| reference_title(entry).to_lowercase()),
+            key: entry.key.to_lowercase(),
+            descending,
+        }
+    });
+}
+
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+enum ReferenceSortPrimary {
+    Text(String),
+    Year(Option<u32>),
+    Tags(Vec<String>),
+}
+
+#[derive(Eq, PartialEq)]
+struct ReferenceSortKey {
+    primary: ReferenceSortPrimary,
+    tie_title: Option<String>,
+    key: String,
+    descending: bool,
+}
+
+impl Ord for ReferenceSortKey {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        if self.descending != other.descending {
+            return self.descending.cmp(&other.descending);
+        }
+        let primary = self.primary.cmp(&other.primary);
+        let primary = if self.descending {
             primary.reverse()
         } else {
             primary
         };
         primary
-            .then_with(|| {
-                reference_title(left)
-                    .to_lowercase()
-                    .cmp(&reference_title(right).to_lowercase())
-            })
-            .then_with(|| left.key.to_lowercase().cmp(&right.key.to_lowercase()))
-    });
+            .then_with(|| self.tie_title.cmp(&other.tie_title))
+            .then_with(|| self.key.cmp(&other.key))
+    }
+}
+
+impl PartialOrd for ReferenceSortKey {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 pub(in crate::app::window) fn reference_tag_sort_key(entry: &BibEntry) -> Vec<String> {

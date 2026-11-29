@@ -108,6 +108,8 @@ pub struct PdfPreview {
     page_sizes: Rc<RefCell<Vec<(f64, f64)>>>,
     #[cfg(feature = "poppler-preview")]
     page_layouts: Rc<RefCell<Vec<PageLayout>>>,
+    #[cfg(feature = "poppler-preview")]
+    layout_zoom: Rc<Cell<Option<f64>>>,
     page_index: Rc<Cell<i32>>,
     page_count: Rc<Cell<i32>>,
 }
@@ -168,12 +170,7 @@ fn update_visible_page(
     }
 
     let probe_y = adjustment.value() + adjustment.page_size() / 2.0;
-    let visible_page = layouts
-        .iter()
-        .find(|layout| {
-            layout.height > 0.0 && probe_y <= layout.top + layout.height + PAGE_GAP / 2.0
-        })
-        .or_else(|| layouts.last());
+    let visible_page = visible_page_layout(layouts, probe_y);
     if let Some(layout) = visible_page {
         let index = layout.index;
         page_index.set(index);
@@ -181,6 +178,53 @@ fn update_visible_page(
         previous.set_sensitive(index > 0);
         next.set_sensitive(index + 1 < page_count);
     }
+}
+
+#[cfg(feature = "poppler-preview")]
+fn page_layouts_for_zoom(page_sizes: &[(f64, f64)], zoom: f64) -> (Vec<PageLayout>, i32) {
+    let available_width = (PDF_CONTENT_WIDTH as f64 - 32.0).max(42.0);
+    let mut top = PAGE_MARGIN;
+    let layouts = page_sizes
+        .iter()
+        .enumerate()
+        .map(|(index, (page_width, page_height))| {
+            let (display_width, display_height, scale) = if *page_width > 0.0 && *page_height > 0.0
+            {
+                let scale = (available_width / page_width).clamp(0.1, 1.0) * zoom;
+                (page_width * scale, page_height * scale, scale)
+            } else {
+                (0.0, 0.0, 0.0)
+            };
+            let layout = PageLayout {
+                index: index as i32,
+                top,
+                width: display_width,
+                height: display_height,
+                scale,
+            };
+            top += display_height + PAGE_GAP;
+            layout
+        })
+        .collect();
+    let content_height = (top - PAGE_GAP + PAGE_MARGIN).ceil().max(600.0) as i32;
+    (layouts, content_height)
+}
+
+#[cfg(feature = "poppler-preview")]
+fn visible_page_layout(layouts: &[PageLayout], probe_y: f64) -> Option<&PageLayout> {
+    let first_candidate = first_layout_reaching_y(layouts, probe_y, PAGE_GAP / 2.0);
+    layouts
+        .iter()
+        .skip(first_candidate)
+        .find(|layout| {
+            layout.height > 0.0 && probe_y <= layout.top + layout.height + PAGE_GAP / 2.0
+        })
+        .or_else(|| layouts.last())
+}
+
+#[cfg(feature = "poppler-preview")]
+fn first_layout_reaching_y(layouts: &[PageLayout], y: f64, trailing_space: f64) -> usize {
+    layouts.partition_point(|layout| layout.top + layout.height + trailing_space < y)
 }
 
 impl Default for PdfPreview {
@@ -255,12 +299,15 @@ impl PdfPreview {
         let page_sizes = Rc::new(RefCell::new(Vec::new()));
         #[cfg(feature = "poppler-preview")]
         let page_layouts = Rc::new(RefCell::new(Vec::new()));
+        #[cfg(feature = "poppler-preview")]
+        let layout_zoom = Rc::new(Cell::new(None));
 
         #[cfg(feature = "poppler-preview")]
         {
             let document = document.clone();
             let page_sizes = page_sizes.clone();
             let page_layouts = page_layouts.clone();
+            let layout_zoom = layout_zoom.clone();
             let zoom_factor = zoom_factor.clone();
             drawing.set_draw_func(move |area, context, width, height| {
                 let document = document.borrow();
@@ -272,44 +319,25 @@ impl PdfPreview {
                 }
 
                 let zoom = zoom_factor.get();
-                let available_width = (PDF_CONTENT_WIDTH as f64 - 32.0).max(42.0);
-                let mut top = PAGE_MARGIN;
-                let layouts: Vec<_> = page_sizes
-                    .borrow()
-                    .iter()
-                    .enumerate()
-                    .map(|(index, (page_width, page_height))| {
-                        let (display_width, display_height, scale) =
-                            if *page_width > 0.0 && *page_height > 0.0 {
-                                let scale = (available_width / page_width).clamp(0.1, 1.0) * zoom;
-                                (page_width * scale, page_height * scale, scale)
-                            } else {
-                                (0.0, 0.0, 0.0)
-                            };
-                        let layout = PageLayout {
-                            index: index as i32,
-                            top,
-                            width: display_width,
-                            height: display_height,
-                            scale,
-                        };
-                        top += display_height + PAGE_GAP;
-                        layout
-                    })
-                    .collect();
-                let content_height = (top - PAGE_GAP + PAGE_MARGIN).ceil().max(600.0) as i32;
-                *page_layouts.borrow_mut() = layouts;
-                area.set_content_height(content_height);
+                if layout_zoom.get() != Some(zoom) {
+                    let (layouts, content_height) =
+                        page_layouts_for_zoom(&page_sizes.borrow(), zoom);
+                    *page_layouts.borrow_mut() = layouts;
+                    layout_zoom.set(Some(zoom));
+                    area.set_content_height(content_height);
+                }
 
                 let (_, clip_top, _, clip_bottom) =
                     context
                         .clip_extents()
                         .unwrap_or((0.0, 0.0, width as f64, height as f64));
-                for layout in page_layouts.borrow().iter().copied() {
-                    if layout.height <= 0.0
-                        || layout.top + layout.height < clip_top
-                        || layout.top > clip_bottom
-                    {
+                let page_layouts = page_layouts.borrow();
+                let first_visible = first_layout_reaching_y(&page_layouts, clip_top, 0.0);
+                for layout in page_layouts.iter().skip(first_visible).copied() {
+                    if layout.top > clip_bottom {
+                        break;
+                    }
+                    if layout.height <= 0.0 || layout.top + layout.height < clip_top {
                         continue;
                     }
                     let Some(page) = document.page(layout.index) else {
@@ -477,6 +505,8 @@ impl PdfPreview {
             page_sizes,
             #[cfg(feature = "poppler-preview")]
             page_layouts,
+            #[cfg(feature = "poppler-preview")]
+            layout_zoom,
             page_index,
             page_count,
         }
@@ -493,6 +523,8 @@ impl PdfPreview {
         self.page_sizes.borrow_mut().clear();
         #[cfg(feature = "poppler-preview")]
         self.page_layouts.borrow_mut().clear();
+        #[cfg(feature = "poppler-preview")]
+        self.layout_zoom.set(None);
         self.page_index.set(0);
         self.page_count.set(0);
         self.message.set_label(message);
@@ -521,6 +553,7 @@ impl PdfPreview {
             *self.document.borrow_mut() = Some(document);
             *self.page_sizes.borrow_mut() = page_sizes;
             self.page_layouts.borrow_mut().clear();
+            self.layout_zoom.set(None);
             self.page_index.set(0);
             self.page_count.set(count);
             self.page_label.set_label(&format!("1 / {count}"));
@@ -540,6 +573,59 @@ impl PdfPreview {
                 .map_err(|error| error.to_string())?;
             self.set_message(&tr("PDF opened in the default viewer"));
             Ok(())
+        }
+    }
+}
+
+#[cfg(all(test, feature = "poppler-preview"))]
+mod tests {
+    use super::{first_layout_reaching_y, page_layouts_for_zoom, visible_page_layout, PAGE_GAP};
+
+    #[test]
+    fn page_layouts_preserve_sizes_spacing_and_minimum_content_height() {
+        let (layouts, content_height) =
+            page_layouts_for_zoom(&[(612.0, 792.0), (306.0, 396.0)], 1.0);
+
+        assert_eq!(layouts.len(), 2);
+        assert_eq!(layouts[0].top, 12.0);
+        assert_eq!(layouts[0].width, 388.0);
+        assert!((layouts[0].height - 502.117_647_058_823_54).abs() < 0.001);
+        assert!((layouts[1].top - (layouts[0].top + layouts[0].height + PAGE_GAP)).abs() < 0.001);
+        assert_eq!(layouts[1].width, 306.0);
+        assert_eq!(layouts[1].height, 396.0);
+        assert_eq!(content_height, 947);
+
+        let (_, empty_content_height) = page_layouts_for_zoom(&[], 1.0);
+        assert_eq!(empty_content_height, 600);
+    }
+
+    #[test]
+    fn binary_page_lookup_matches_linear_lookup_across_gaps_and_invalid_pages() {
+        let (layouts, _) = page_layouts_for_zoom(
+            &[(612.0, 792.0), (0.0, 0.0), (306.0, 396.0), (612.0, 792.0)],
+            1.0,
+        );
+
+        for probe_y in (-10..=2_000).step_by(7).map(f64::from) {
+            let expected = layouts
+                .iter()
+                .find(|layout| {
+                    layout.height > 0.0 && probe_y <= layout.top + layout.height + PAGE_GAP / 2.0
+                })
+                .or_else(|| layouts.last())
+                .map(|layout| layout.index);
+            let actual = visible_page_layout(&layouts, probe_y).map(|layout| layout.index);
+            assert_eq!(actual, expected, "probe_y={probe_y}");
+
+            let expected_first_intersecting = layouts
+                .iter()
+                .position(|layout| layout.top + layout.height >= probe_y)
+                .unwrap_or(layouts.len());
+            assert_eq!(
+                first_layout_reaching_y(&layouts, probe_y, 0.0),
+                expected_first_intersecting,
+                "clip_top={probe_y}"
+            );
         }
     }
 }

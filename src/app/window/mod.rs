@@ -565,7 +565,8 @@ type EditorPageWidgets = (
 mod reference_filter_tests {
     use super::{
         filtered_reference_entries, reference_filter_values, reference_matches_filters,
-        replace_reference_list_entries, ReferenceFilterSelection, ReferenceListItem,
+        replace_reference_list_entries, sort_reference_entries, ReferenceFilterSelection,
+        ReferenceListItem,
     };
     use crate::bibtex::BibEntry;
     use gtk::gio::prelude::*;
@@ -663,7 +664,7 @@ mod reference_filter_tests {
                 matching_for_computing,
                 wrong_author,
             ],
-            "search",
+            " SEARCH ",
             &filters,
             0,
             false,
@@ -676,6 +677,54 @@ mod reference_filter_tests {
                 .collect::<Vec<_>>(),
             ["doe2024computing", "doe2024search"]
         );
+    }
+
+    #[test]
+    fn reference_sorting_keeps_primary_direction_and_ascending_tie_breakers() {
+        fn entry(key: &str, title: &str, author: &str, year: &str, keywords: &str) -> BibEntry {
+            let mut entry = BibEntry::new("article", key);
+            entry.set("title", title);
+            entry.set("author", author);
+            entry.set("year", year);
+            entry.set("keywords", keywords);
+            entry
+        }
+
+        let source = [
+            entry("zeta", "Beta", "Zed, A", "2022", "writing; z"),
+            entry("alpha", "Alpha", "Ann, B", "2024", "history"),
+            entry(
+                "same-title-b",
+                "Alpha",
+                "Ann, B",
+                "2024",
+                "history, science",
+            ),
+            entry("none", "Gamma", "", "not-a-year", "history"),
+        ];
+        let cases = [
+            (0, false, ["alpha", "same-title-b", "zeta", "none"]),
+            (0, true, ["none", "zeta", "alpha", "same-title-b"]),
+            (1, false, ["none", "alpha", "same-title-b", "zeta"]),
+            (1, true, ["zeta", "alpha", "same-title-b", "none"]),
+            (2, false, ["none", "zeta", "alpha", "same-title-b"]),
+            (2, true, ["alpha", "same-title-b", "zeta", "none"]),
+            (3, false, ["alpha", "none", "same-title-b", "zeta"]),
+            (3, true, ["zeta", "same-title-b", "alpha", "none"]),
+        ];
+
+        for (sort_by, descending, expected) in cases {
+            let mut entries = source.clone();
+            sort_reference_entries(&mut entries, sort_by, descending);
+            let actual = entries
+                .iter()
+                .map(|entry| entry.key.as_str())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                actual, expected,
+                "sort_by={sort_by}, descending={descending}"
+            );
+        }
     }
 
     #[test]

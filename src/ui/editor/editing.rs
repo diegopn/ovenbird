@@ -61,30 +61,38 @@ impl LatexEditor {
     }
 
     pub(super) fn finish_edit(&self, group: &str) {
-        if self.mode() == EditorMode::Visual {
-            self.sync_source_from_visual();
+        let source_text = if self.mode() == EditorMode::Visual {
+            self.sync_source_from_visual()
         } else {
             let text = self.text();
-            self.runtime.borrow_mut().synchronizing = true;
-            render_visual(&text, &self.visual_buffer, &self.visual_view, &self.tags);
-            self.runtime.borrow_mut().synchronizing = false;
             update_dirty(&self.runtime, &text, &self.dirty_callback);
+            Some(text)
+        };
+        if let Some(source_text) = source_text {
+            record_history_with_text(
+                &self.runtime,
+                &self.source_buffer,
+                &self.visual_buffer,
+                &source_text,
+                group,
+            );
+        } else {
+            record_history(
+                &self.runtime,
+                &self.source_buffer,
+                &self.visual_buffer,
+                group,
+            );
         }
-        record_history(
-            &self.runtime,
-            &self.source_buffer,
-            &self.visual_buffer,
-            group,
-        );
         notify_history(&self.runtime, &self.history_callback);
         self.refresh_syntax_diagnostics();
     }
 
-    pub(super) fn sync_source_from_visual(&self) {
+    pub(super) fn sync_source_from_visual(&self) -> Option<String> {
         let source = self.text();
         let document = latex::split_document(&source);
         if !document.valid {
-            return;
+            return None;
         }
         let tokens = tokens_from_visual(&self.visual_buffer, &self.tags);
         let body = latex::serialize_visual_tokens(&tokens);
@@ -106,6 +114,7 @@ impl LatexEditor {
         self.runtime.borrow_mut().synchronizing = false;
         self.runtime.borrow_mut().visual_edited = true;
         update_dirty(&self.runtime, &updated, &self.dirty_callback);
+        Some(updated)
     }
 
     pub fn apply_format(&self, name: &str) -> Result<(), String> {
@@ -208,8 +217,8 @@ impl LatexEditor {
         self.runtime.borrow_mut().synchronizing = true;
         self.source_buffer.insert(&mut insert_at, snippet);
         let updated = self.text();
-        render_visual(&updated, &self.visual_buffer, &self.visual_view, &self.tags);
         if let Some(cursor) = visual_cursor {
+            render_visual(&updated, &self.visual_buffer, &self.visual_view, &self.tags);
             let visual_length = character_count(&buffer_text(&self.visual_buffer));
             self.visual_buffer.place_cursor(
                 &self
@@ -219,10 +228,11 @@ impl LatexEditor {
         }
         self.runtime.borrow_mut().synchronizing = false;
         update_dirty(&self.runtime, &updated, &self.dirty_callback);
-        record_history(
+        record_history_with_text(
             &self.runtime,
             &self.source_buffer,
             &self.visual_buffer,
+            &updated,
             group,
         );
         notify_history(&self.runtime, &self.history_callback);

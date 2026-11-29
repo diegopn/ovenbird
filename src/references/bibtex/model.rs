@@ -33,12 +33,17 @@ impl BibEntry {
 
 pub fn entry_matches_search(entry: &BibEntry, query: &str) -> bool {
     let query = query.trim().to_lowercase();
+    entry_matches_search_normalized(entry, &query)
+}
+
+/// Checks an entry against a query that has already been trimmed and lowercased.
+pub fn entry_matches_search_normalized(entry: &BibEntry, query: &str) -> bool {
     query.is_empty()
-        || entry.key.to_lowercase().contains(&query)
+        || entry.key.to_lowercase().contains(query)
         || entry.fields.iter().any(|(name, value)| {
-            name.to_lowercase().contains(&query)
-                || value.to_lowercase().contains(&query)
-                || display_bibtex_text(value).to_lowercase().contains(&query)
+            name.to_lowercase().contains(query)
+                || value.to_lowercase().contains(query)
+                || display_bibtex_text(value).to_lowercase().contains(query)
         })
 }
 

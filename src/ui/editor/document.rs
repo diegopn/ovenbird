@@ -127,6 +127,9 @@ impl LatexEditor {
                 .iter_at_mark(&self.source_buffer.get_insert())
                 .offset();
             let source = self.text();
+            self.runtime.borrow_mut().synchronizing = true;
+            render_visual(&source, &self.visual_buffer, &self.visual_view, &self.tags);
+            self.runtime.borrow_mut().synchronizing = false;
             let document = latex::split_document(&source);
             if document.valid {
                 let body_start = character_count(&document.preamble);

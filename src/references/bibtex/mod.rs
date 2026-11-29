@@ -12,7 +12,9 @@ pub use self::citation::{
     split_bibtex_names, ReferenceStyle,
 };
 pub use self::display::{display_bibtex_names, display_bibtex_text};
-pub use self::model::{entry_matches_search, BibEntry, BibError, Bibliography};
+pub use self::model::{
+    entry_matches_search, entry_matches_search_normalized, BibEntry, BibError, Bibliography,
+};
 pub use self::parser::{parse_bibtex, serialize_bibtex};
 pub use self::schema::{
     build_reference_fields, fields_for_reference_type, reference_field_label, reference_type_label,
