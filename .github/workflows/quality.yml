@@ -96,6 +96,20 @@ jobs:
           GSK_RENDERER: cairo
         run: xvfb-run --auto-servernum dbus-run-session -- meson test -C build --print-errorlogs
 
+  build_and_test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    needs: quality
+    if: ${{ always() }}
+    steps:
+      - name: Confirm both architecture runs succeeded
+        env:
+          MATRIX_RESULT: ${{ needs.quality.result }}
+        run: |
+          if [[ "$MATRIX_RESULT" != "success" ]]; then
+            echo "Architecture build and test matrix did not succeed: $MATRIX_RESULT" >&2
+            exit 1
+          fi
   dependencies:
     name: Rust dependency audit
     runs-on: ubuntu-24.04
