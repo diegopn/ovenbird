@@ -265,38 +265,211 @@ pub(in crate::app::window) fn refresh_tags(state: &Rc<State>) {
     }
 }
 
-pub(in crate::app::window) fn refresh_authors(state: &Rc<State>) {
-    while let Some(child) = state.library_ui.authors_list.first_child() {
-        state.library_ui.authors_list.remove(&child);
+pub(in crate::app::window) fn setup_author_list_view(state: &Rc<State>) {
+    let factory = gtk::SignalListItemFactory::new();
+    let state_for_setup = Rc::downgrade(state);
+    factory.connect_setup(move |_, object| {
+        let Some(item) = object.downcast_ref::<gtk::ListItem>() else {
+            return;
+        };
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        row.set_margin_top(3);
+        row.set_margin_bottom(3);
+        let labels = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        labels.set_hexpand(true);
+        let full_name = gtk::Label::new(None);
+        full_name.set_xalign(0.0);
+        full_name.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        labels.append(&full_name);
+        let details = gtk::Label::new(None);
+        details.set_xalign(0.0);
+        details.set_wrap(true);
+        details.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        details.add_css_class("dim-label");
+        labels.append(&details);
+        let open_details = gtk::Button::new();
+        open_details.set_has_frame(false);
+        open_details.add_css_class("flat");
+        open_details.set_hexpand(true);
+        open_details.set_halign(gtk::Align::Fill);
+        open_details.set_child(Some(&labels));
+        open_details.set_tooltip_text(Some(&tr("Author details")));
+        row.append(&open_details);
+
+        let edit = button("document-edit-symbolic", &tr("Edit author"));
+        row.append(&edit);
+        let delete = button("user-trash-symbolic", &tr("Delete author"));
+        delete.add_css_class("destructive-action");
+        row.append(&delete);
+
+        let state_for_details = state_for_setup.clone();
+        let item_for_details = item.downgrade();
+        open_details.connect_clicked(move |_| {
+            let (Some(state), Some(item)) =
+                (state_for_details.upgrade(), item_for_details.upgrade())
+            else {
+                return;
+            };
+            if let Some(AuthorListItem::Author { profile, .. }) = author_list_item(&item) {
+                show_author_details(&state, &profile.citation_name);
+            }
+        });
+        let state_for_edit = state_for_setup.clone();
+        let item_for_edit = item.downgrade();
+        edit.connect_clicked(move |_| {
+            let (Some(state), Some(item)) = (state_for_edit.upgrade(), item_for_edit.upgrade())
+            else {
+                return;
+            };
+            if let Some(AuthorListItem::Author { profile, .. }) = author_list_item(&item) {
+                edit_author(&state, Some(profile.citation_name));
+            }
+        });
+        let state_for_delete = state_for_setup.clone();
+        let item_for_delete = item.downgrade();
+        delete.connect_clicked(move |_| {
+            let (Some(state), Some(item)) = (state_for_delete.upgrade(), item_for_delete.upgrade())
+            else {
+                return;
+            };
+            if let Some(AuthorListItem::Author { profile, .. }) = author_list_item(&item) {
+                request_author_deletion(&state, &profile.citation_name);
+            }
+        });
+
+        let stack = gtk::Stack::new();
+        stack.set_transition_type(gtk::StackTransitionType::None);
+        stack.add_named(&row, Some("author"));
+        let message = gtk::Label::new(None);
+        message.set_xalign(0.0);
+        message.set_wrap(true);
+        message.set_margin_top(18);
+        message.add_css_class("dim-label");
+        stack.add_named(&message, Some("message"));
+        item.set_child(Some(&stack));
+    });
+    factory.connect_bind(|_, object| {
+        if let Some(item) = object.downcast_ref::<gtk::ListItem>() {
+            bind_author_list_item(item);
+        }
+    });
+    state.library_ui.authors_list.set_factory(Some(&factory));
+}
+
+fn author_list_item(item: &gtk::ListItem) -> Option<AuthorListItem> {
+    let object = item.item()?.downcast::<glib::BoxedAnyObject>().ok()?;
+    let item = object.borrow::<AuthorListItem>().clone();
+    Some(item)
+}
+
+fn bind_author_list_item(item: &gtk::ListItem) {
+    let Some(data) = author_list_item(item) else {
+        return;
+    };
+    let Some(stack) = item
+        .child()
+        .and_then(|child| child.downcast::<gtk::Stack>().ok())
+    else {
+        return;
+    };
+    match data {
+        AuthorListItem::Message(text) => {
+            let Some(message) = stack
+                .child_by_name("message")
+                .and_then(|child| child.downcast::<gtk::Label>().ok())
+            else {
+                return;
+            };
+            message.set_text(&text);
+            stack.set_visible_child_name("message");
+        }
+        AuthorListItem::Author {
+            profile,
+            reference_count,
+        } => {
+            let Some(row) = stack
+                .child_by_name("author")
+                .and_then(|child| child.downcast::<gtk::Box>().ok())
+            else {
+                return;
+            };
+            let Some(open_details) = row
+                .first_child()
+                .and_then(|child| child.downcast::<gtk::Button>().ok())
+            else {
+                return;
+            };
+            let Some(labels) = open_details
+                .child()
+                .and_then(|child| child.downcast::<gtk::Box>().ok())
+            else {
+                return;
+            };
+            let Some(full_name) = labels
+                .first_child()
+                .and_then(|child| child.downcast::<gtk::Label>().ok())
+            else {
+                return;
+            };
+            let Some(details) = full_name
+                .next_sibling()
+                .and_then(|child| child.downcast::<gtk::Label>().ok())
+            else {
+                return;
+            };
+            full_name.set_text(&profile.full_name);
+            let mut detail_parts = vec![ngettext("%d reference", "%d references", reference_count)
+                .replace("%d", &reference_count.to_string())];
+            if !profile.email.trim().is_empty() {
+                detail_parts.push(profile.email.trim().to_owned());
+            }
+            if !profile.orcid.trim().is_empty() {
+                detail_parts.push(format!("{}: {}", tr("ORCID"), profile.orcid.trim()));
+            }
+            details.set_text(&detail_parts.join(" · "));
+            stack.set_visible_child_name("author");
+        }
     }
+}
+
+fn set_author_list_message(state: &Rc<State>, text: String) {
+    let message = glib::BoxedAnyObject::new(AuthorListItem::Message(text));
+    state.library_ui.authors_list_model.splice(
+        0,
+        state.library_ui.authors_list_model.n_items(),
+        &[message],
+    );
+}
+
+pub(in crate::app::window) fn refresh_authors(state: &Rc<State>) {
     if !state.library_ui.library_ready.get() {
         let message = if let Some(error) = state.library_ui.library_load_error.borrow().as_ref() {
             format!("{}: {error}", tr("Could not load the local library"))
         } else {
             tr("Loading local library…")
         };
-        let label = gtk::Label::new(Some(&message));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
-        label.set_margin_top(24);
-        label.add_css_class("dim-label");
-        state.library_ui.authors_list.append(&label);
+        set_author_list_message(state, message);
         return;
     }
 
     let search = state.library_ui.author_search.text().to_lowercase();
     let library = state.library.borrow();
-    let mut authors = library.authors.clone();
-    authors.retain(|author| {
-        search.is_empty()
-            || author.full_name.to_lowercase().contains(&search)
-            || bibtex::display_bibtex_text(&author.citation_name)
-                .to_lowercase()
-                .contains(&search)
-            || author.orcid.to_lowercase().contains(&search)
-            || author.email.to_lowercase().contains(&search)
-            || author.institution.to_lowercase().contains(&search)
-    });
+    let reference_counts = library.reference_counts_by_author();
+    let mut authors = library
+        .authors
+        .iter()
+        .filter(|author| {
+            search.is_empty()
+                || author.full_name.to_lowercase().contains(&search)
+                || bibtex::display_bibtex_text(&author.citation_name)
+                    .to_lowercase()
+                    .contains(&search)
+                || author.orcid.to_lowercase().contains(&search)
+                || author.email.to_lowercase().contains(&search)
+                || author.institution.to_lowercase().contains(&search)
+        })
+        .cloned()
+        .collect::<Vec<_>>();
     authors.sort_by(|left, right| {
         let primary = match state.library_ui.author_sort.selected() {
             1 => left
@@ -325,84 +498,32 @@ pub(in crate::app::window) fn refresh_authors(state: &Rc<State>) {
                     .cmp(&right.citation_name.to_lowercase())
             })
     });
+    let rows = authors
+        .into_iter()
+        .map(|profile| {
+            let reference_count = reference_counts
+                .get(&profile.citation_name)
+                .copied()
+                .unwrap_or(0);
+            glib::BoxedAnyObject::new(AuthorListItem::Author {
+                profile,
+                reference_count,
+            })
+        })
+        .collect::<Vec<_>>();
     drop(library);
-    if authors.is_empty() {
+    if rows.is_empty() {
         let message = if search.is_empty() {
             tr("No authors yet. Add authors to organize your references.")
         } else {
             tr("No authors match this search.")
         };
-        let empty = gtk::Label::new(Some(&message));
-        empty.set_xalign(0.0);
-        empty.set_margin_top(18);
-        empty.add_css_class("dim-label");
-        state.library_ui.authors_list.append(&empty);
+        set_author_list_message(state, message);
         return;
     }
-
-    for author in authors {
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        row.set_margin_top(3);
-        row.set_margin_bottom(3);
-        let labels = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        labels.set_hexpand(true);
-        let full_name = gtk::Label::new(Some(&author.full_name));
-        full_name.set_xalign(0.0);
-        full_name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        labels.append(&full_name);
-        let reference_count = state
-            .library
-            .borrow()
-            .references_for_author(&author.citation_name)
-            .len();
-        let mut details = vec![ngettext("%d reference", "%d references", reference_count)
-            .replace("%d", &reference_count.to_string())];
-        if !author.email.trim().is_empty() {
-            details.push(author.email.trim().to_owned());
-        }
-        if !author.orcid.trim().is_empty() {
-            details.push(format!("{}: {}", tr("ORCID"), author.orcid.trim()));
-        }
-        let details = gtk::Label::new(Some(&details.join(" · ")));
-        details.set_xalign(0.0);
-        details.set_wrap(true);
-        details.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        details.add_css_class("dim-label");
-        labels.append(&details);
-        let open_details = gtk::Button::new();
-        open_details.set_has_frame(false);
-        open_details.add_css_class("flat");
-        open_details.set_hexpand(true);
-        open_details.set_halign(gtk::Align::Fill);
-        open_details.set_child(Some(&labels));
-        open_details.set_tooltip_text(Some(&tr("Author details")));
-        let state_for_details = state.clone();
-        let author_for_details = author.citation_name.clone();
-        open_details.connect_clicked(move |_| {
-            show_author_details(&state_for_details, &author_for_details);
-        });
-        row.append(&open_details);
-
-        let edit = button("document-edit-symbolic", &tr("Edit author"));
-        let state_for_edit = state.clone();
-        let author_for_edit = author.citation_name.clone();
-        edit.connect_clicked(move |_| {
-            edit_author(&state_for_edit, Some(author_for_edit.clone()));
-        });
-        row.append(&edit);
-
-        let delete = button("user-trash-symbolic", &tr("Delete author"));
-        delete.add_css_class("destructive-action");
-        let state_for_delete = state.clone();
-        let author_for_delete = author.citation_name.clone();
-        delete.connect_clicked(move |_| {
-            request_author_deletion(&state_for_delete, &author_for_delete);
-        });
-        row.append(&delete);
-        state.library_ui.authors_list.append(&row);
-        state
-            .library_ui
-            .authors_list
-            .append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-    }
+    state.library_ui.authors_list_model.splice(
+        0,
+        state.library_ui.authors_list_model.n_items(),
+        &rows,
+    );
 }

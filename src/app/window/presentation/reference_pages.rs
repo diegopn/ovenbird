@@ -178,7 +178,12 @@ pub(in crate::app::window) fn build_authors_manager_content() -> AuthorsPageWidg
     search_and_sort.append(&sort_descending);
     page.append(&search_and_sort);
 
-    let list = gtk::Box::new(gtk::Orientation::Vertical, 3);
+    let list_model = gio::ListStore::new::<glib::BoxedAnyObject>();
+    let list_selection = gtk::NoSelection::new(Some(list_model.clone()));
+    let list = gtk::ListView::new(Some(list_selection), None::<gtk::ListItemFactory>);
+    list.set_show_separators(true);
+    list.set_hexpand(true);
+    list.set_vexpand(true);
     list.set_margin_end(30);
     let scroll = gtk::ScrolledWindow::builder()
         .vexpand(true)
@@ -189,6 +194,7 @@ pub(in crate::app::window) fn build_authors_manager_content() -> AuthorsPageWidg
     AuthorsPageWidgets {
         page,
         list,
+        list_model,
         add,
         search,
         sort_by,

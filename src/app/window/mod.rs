@@ -75,7 +75,8 @@ struct LibraryUiState {
     tag_search: gtk::SearchEntry,
     tag_sort: gtk::DropDown,
     tag_sort_descending: gtk::ToggleButton,
-    authors_list: gtk::Box,
+    authors_list: gtk::ListView,
+    authors_list_model: gio::ListStore,
     library_search: gtk::SearchEntry,
     reference_sort: gtk::DropDown,
     reference_sort_descending: gtk::ToggleButton,
@@ -202,7 +203,8 @@ struct LibraryPageWidgets {
 
 struct AuthorsPageWidgets {
     page: gtk::Box,
-    list: gtk::Box,
+    list: gtk::ListView,
+    list_model: gio::ListStore,
     add: gtk::Button,
     search: gtk::SearchEntry,
     sort_by: gtk::DropDown,
@@ -222,6 +224,15 @@ struct TagsPageWidgets {
 enum ReferenceListItem {
     Entry(BibEntry),
     Message { text: String, retry: bool },
+}
+
+#[derive(Clone)]
+enum AuthorListItem {
+    Author {
+        profile: AuthorProfile,
+        reference_count: usize,
+    },
+    Message(String),
 }
 
 #[derive(Clone)]
@@ -346,6 +357,7 @@ impl OvenbirdWindow {
                 tag_sort: tags_page.sort_by,
                 tag_sort_descending: tags_page.sort_descending,
                 authors_list: authors_page.list,
+                authors_list_model: authors_page.list_model,
                 library_search: library_page.search,
                 reference_sort: library_page.sort_by,
                 reference_sort_descending: library_page.sort_descending,
@@ -403,6 +415,7 @@ impl OvenbirdWindow {
             .add
             .connect_clicked(move |_| edit_author(&state_for_add_author, None));
         setup_reference_list_view(&state);
+        setup_author_list_view(&state);
         setup_project_file_view(&state);
         build_header(&state);
         connect_navigation(&state);
@@ -564,9 +577,9 @@ type EditorPageWidgets = (
 #[cfg(test)]
 mod reference_filter_tests {
     use super::{
-        filtered_reference_entries, reference_filter_values, reference_matches_filters,
-        replace_reference_list_entries, sort_reference_entries, ReferenceFilterSelection,
-        ReferenceListItem,
+        filtered_reference_entries, reference_filter_author_names, reference_filter_values,
+        reference_matches_filters, replace_reference_list_entries, sort_reference_entries,
+        ReferenceFilterSelection, ReferenceListItem,
     };
     use crate::bibtex::BibEntry;
     use gtk::gio::prelude::*;
@@ -615,6 +628,13 @@ mod reference_filter_tests {
         assert_eq!(filters.authors, ["Ann, B", "Zed, A"]);
         assert_eq!(filters.years, ["2023", "2024"]);
         assert_eq!(filters.tags, ["history", "science", "writing"]);
+    }
+
+    #[test]
+    fn author_filter_choices_merge_case_insensitive_aliases() {
+        let names = vec!["Doe, Jane".to_owned(), "doe, jane".to_owned()];
+
+        assert_eq!(reference_filter_author_names(&names, &[]), ["Doe, Jane"]);
     }
 
     #[test]
