@@ -730,7 +730,20 @@ fn compile_with_engine(
     if !existing.is_empty() {
         search.push(existing);
     }
-    let env = HashMap::from([("BIBINPUTS".to_owned(), format!("{}:", search.join(":")))]);
+    let mut env = HashMap::from([("BIBINPUTS".to_owned(), format!("{}:", search.join(":")))]);
+    let bundled_cache = if engine == LatexEngine::Tectonic {
+        std::env::var_os("OVENBIRD_TECTONIC_CACHE_SEED").map(PathBuf::from)
+    } else {
+        None
+    };
+    let cache_directory = xdg_cache_home().join("ovenbird").join("tectonic");
+    if let Some(seed) = &bundled_cache {
+        prepare_tectonic_cache(seed, &cache_directory)?;
+        env.insert(
+            "TECTONIC_CACHE_DIR".to_owned(),
+            cache_directory.to_string_lossy().into_owned(),
+        );
+    }
     let basename = source_path
         .file_name()
         .and_then(|name| name.to_str())
@@ -752,12 +765,9 @@ fn compile_with_engine(
             format!("-outdir={}", build_directory.display()),
             input_path.clone(),
         ],
-        LatexEngine::Tectonic => vec![
-            "--outdir".into(),
-            build_directory.to_string_lossy().into_owned(),
-            "--keep-logs".into(),
-            input_path.clone(),
-        ],
+        LatexEngine::Tectonic => {
+            tectonic_args(build_directory, input_path.clone(), bundled_cache.is_some())
+        }
         LatexEngine::PdfLatex => vec![
             "-interaction=nonstopmode".into(),
             "-file-line-error".into(),
@@ -824,6 +834,59 @@ fn compile_with_engine(
     Ok(())
 }
 
+fn tectonic_args(build_directory: &Path, input_path: String, only_cached: bool) -> Vec<String> {
+    let mut arguments = vec![
+        "--outdir".into(),
+        build_directory.to_string_lossy().into_owned(),
+        "--keep-logs".into(),
+    ];
+    if only_cached {
+        arguments.push("--only-cached".into());
+    }
+    arguments.push(input_path);
+    arguments
+}
+
+fn prepare_tectonic_cache(seed: &Path, cache: &Path) -> Result<(), String> {
+    let version = fs::read_to_string(seed.join("SEED_VERSION")).map_err(|error| {
+        format!(
+            "Could not read the bundled LaTeX cache version at {}: {error}",
+            seed.display()
+        )
+    })?;
+    let marker = cache.join(".ovenbird-seed-version");
+    if fs::read_to_string(&marker).ok().as_deref() == Some(version.as_str()) {
+        return Ok(());
+    }
+    copy_cache_directory(seed, cache)?;
+    fs::write(marker, version)
+        .map_err(|error| format!("Could not record the bundled LaTeX cache version: {error}"))
+}
+
+fn copy_cache_directory(source: &Path, destination: &Path) -> Result<(), String> {
+    fs::create_dir_all(destination)
+        .map_err(|error| format!("Could not prepare the LaTeX cache directory: {error}"))?;
+    for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
+        let entry = entry.map_err(|error| error.to_string())?;
+        let source_path = entry.path();
+        if entry.file_name().to_str() == Some("SEED_VERSION") {
+            continue;
+        }
+        let destination_path = destination.join(entry.file_name());
+        if source_path.is_dir() {
+            copy_cache_directory(&source_path, &destination_path)?;
+        } else if !destination_path.exists() {
+            fs::copy(&source_path, &destination_path).map_err(|error| {
+                format!(
+                    "Could not install bundled LaTeX support file {}: {error}",
+                    source_path.display()
+                )
+            })?;
+        }
+    }
+    Ok(())
+}
+
 pub fn external_pdf_viewer(path: &Path) -> Result<(), String> {
     gtk::gio::AppInfo::launch_default_for_uri(
         &gtk::gio::File::for_path(path).uri(),
@@ -836,6 +899,7 @@ pub fn external_pdf_viewer(path: &Path) -> Result<(), String> {
 mod tests {
     use super::{compile_error_line, run_process};
     use std::collections::HashMap;
+    use std::fs;
     use std::path::Path;
 
     #[test]
@@ -854,5 +918,44 @@ mod tests {
 
         assert!(output.contains("Fontconfig warning from stderr"));
         assert_eq!(compile_error_line(&output), Some(17));
+    }
+
+    #[test]
+    fn tectonic_offline_arguments_prevent_resource_downloads() {
+        let arguments = super::tectonic_args(Path::new("/tmp/build"), "main.tex".into(), true);
+
+        assert!(arguments.iter().any(|argument| argument == "--only-cached"));
+        assert_eq!(arguments.last().map(String::as_str), Some("main.tex"));
+    }
+
+    #[test]
+    fn seeds_tectonic_cache_once_without_overwriting_runtime_entries() {
+        let root =
+            std::env::temp_dir().join(format!("ovenbird-tectonic-cache-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let seed = root.join("seed");
+        let cache = root.join("cache");
+        let support = Path::new("bundles/data/example/resource.sty");
+        fs::create_dir_all(seed.join(support.parent().unwrap())).unwrap();
+        fs::write(seed.join("SEED_VERSION"), "seed-v1\n").unwrap();
+        fs::write(seed.join(support), "bundled package").unwrap();
+
+        super::prepare_tectonic_cache(&seed, &cache).unwrap();
+        assert_eq!(
+            fs::read_to_string(cache.join(support)).unwrap(),
+            "bundled package"
+        );
+        assert_eq!(
+            fs::read_to_string(cache.join(".ovenbird-seed-version")).unwrap(),
+            "seed-v1\n"
+        );
+
+        fs::write(cache.join(support), "runtime cache entry").unwrap();
+        super::prepare_tectonic_cache(&seed, &cache).unwrap();
+        assert_eq!(
+            fs::read_to_string(cache.join(support)).unwrap(),
+            "runtime cache entry"
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 }

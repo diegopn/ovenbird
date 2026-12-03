@@ -146,7 +146,7 @@ flatpak-builder --user --install --force-clean .flatpak-build flatpak/io.github.
 flatpak run io.github.diegopn.ovenbird.Devel
 ```
 
-The local development manifest uses the `.Devel` application ID so GNOME Builder and Glycin can identify an uninstalled development build correctly. The application reads `FLATPAK_ID` at startup, so its `GApplication` ID follows the selected Flatpak manifest; a native launch keeps the stable ID. Both manifests use GNOME Platform/SDK 51 and the stable Rust SDK extension. The first Tectonic build may download LaTeX support files at runtime. Creating a project from a bundled template does not require a network connection.
+The local development manifest uses the `.Devel` application ID so GNOME Builder and Glycin can identify an uninstalled development build correctly. The application reads `FLATPAK_ID` at startup, so its `GApplication` ID follows the selected Flatpak manifest; a native launch keeps the stable ID. Both manifests use GNOME Platform/SDK 51 and the stable Rust SDK extension. Flatpak builds include a local Tectonic cache for the bundled templates and common academic packages, and the app does not request network access while running. A document that uses a package absent from this cache may fail to compile offline; Ovenbird will not try to download it. Creating a project from a bundled template does not require a network connection.
 
 In GNOME Builder, use `flatpak/io.github.diegopn.ovenbird.json` as the Flatpak manifest. If the build still reports `org.ovenbird.Ovenbird` or the stable ID `io.github.diegopn.ovenbird`, recreate the build configuration from the current manifest; Builder is using an old application ID.
 

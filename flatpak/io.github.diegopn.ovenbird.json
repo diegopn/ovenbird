@@ -12,7 +12,7 @@
   },
   "finish-args": [
     "--share=ipc",
-    "--share=network",
+    "--env=OVENBIRD_TECTONIC_CACHE_SEED=/app/share/ovenbird/tectonic-cache",
     "--socket=wayland",
     "--socket=fallback-x11"
   ],
@@ -110,6 +110,22 @@
             "rust-meson-tests-current",
             "target"
           ]
+        }
+      ]
+    },
+    {
+      "name": "tectonic-offline-cache",
+      "buildsystem": "simple",
+      "build-options": {
+        "build-args": ["--share=network"]
+      },
+      "build-commands": [
+        "sh prepare-tectonic-cache.sh"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "."
         }
       ]
     }
