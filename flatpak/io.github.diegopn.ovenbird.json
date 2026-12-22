@@ -4,7 +4,9 @@
   "runtime-version": "51",
   "sdk": "org.gnome.Sdk",
   "separate-locales": false,
-  "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
   "command": "ovenbird",
   "build-options": {
     "append-path": "/usr/lib/sdk/rust-stable/bin",
@@ -34,29 +36,7 @@
         }
       ]
     },
-    {
-      "name": "tectonic",
-      "buildsystem": "simple",
-      "build-commands": [
-        "install -Dm755 tectonic /app/bin/tectonic"
-      ],
-      "sources": [
-        {
-          "type": "archive",
-          "url": "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7",
-          "strip-components": 0,
-          "only-arches": ["x86_64"]
-        },
-        {
-          "type": "archive",
-          "url": "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "b10954a95404f3ab2328d2fa59a5ebab8e657f893fab096f98be8db7c0c979b8",
-          "strip-components": 0,
-          "only-arches": ["aarch64"]
-        }
-      ]
-    },
+    "tectonic/tectonic.json",
     {
       "name": "poppler",
       "buildsystem": "cmake-ninja",
@@ -108,7 +88,14 @@
             "rust-flatpak-verify",
             "rust-flatpak-verify-state",
             "rust-meson-tests-current",
-            "target"
+            "target",
+            ".flatpak-perf-baseline",
+            ".flatpak-perf-final",
+            ".flatpak-perf-tdd-red",
+            "build-sdk",
+            "build-sdk-devel",
+            "flatpak",
+            ".*"
           ]
         }
       ]
@@ -116,16 +103,19 @@
     {
       "name": "tectonic-offline-cache",
       "buildsystem": "simple",
-      "build-options": {
-        "build-args": ["--share=network"]
-      },
       "build-commands": [
         "sh prepare-tectonic-cache.sh"
       ],
       "sources": [
         {
-          "type": "dir",
-          "path": "."
+          "type": "archive",
+          "path": "tectonic/tectonic-resources.tar.xz",
+          "sha256": "f46a02db6ee007105cef8434ad652a79091c56d8a3de6283844ca741dc95b11d",
+          "strip-components": 0
+        },
+        {
+          "type": "file",
+          "path": "prepare-tectonic-cache.sh"
         }
       ]
     }

@@ -6,8 +6,8 @@ cache_root=/app/share/ovenbird/tectonic-cache
 work_root=$(mktemp -d)
 trap 'rm -rf "$work_root"' EXIT HUP INT TERM
 
-rm -rf "$cache_root"
 mkdir -p "$cache_root" "$work_root/xdg-cache/fontconfig"
+cp -a bundles "$cache_root/"
 export TECTONIC_CACHE_DIR="$cache_root"
 export XDG_CACHE_HOME="$work_root/xdg-cache"
 
@@ -22,7 +22,7 @@ for archive in "$template_root"/*.zip; do
     exit 1
   fi
   source_root=$(dirname "$source_file")
-  (cd "$source_root" && /app/bin/tectonic --outdir "$work_root/output/$name" "$(basename "$source_file")")
+  (cd "$source_root" && /app/bin/tectonic --only-cached --outdir "$work_root/output/$name" "$(basename "$source_file")")
 done
 
 mkdir -p "$work_root/projects/common" "$work_root/output/common"
@@ -52,7 +52,7 @@ cat > "$work_root/projects/common/references.bib" <<'BIB'
   year = {1843}
 }
 BIB
-(cd "$work_root/projects/common" && /app/bin/tectonic --outdir "$work_root/output/common" main.tex)
+(cd "$work_root/projects/common" && /app/bin/tectonic --only-cached --outdir "$work_root/output/common" main.tex)
 
 find "$cache_root" -type f -name '*.lock' -delete
 {
