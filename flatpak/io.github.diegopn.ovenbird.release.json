@@ -119,6 +119,61 @@
         {
           "type": "file",
           "path": "prepare-tectonic-cache.sh"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/Apache-2.0.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/GPL-2.0-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/GPL-3.0-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/LGPL-2.1-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/LGPL-3.0-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/LPPL-1.3c.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/MIT.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/OFL-1.1.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/Unicode-3.0.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/resource-inventory.json",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/resource-notices.txt",
+          "dest": "licenses"
         }
       ]
     }

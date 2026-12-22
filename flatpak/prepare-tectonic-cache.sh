@@ -7,6 +7,8 @@ work_root=$(mktemp -d)
 trap 'rm -rf "$work_root"' EXIT HUP INT TERM
 
 mkdir -p "$cache_root" "$work_root/xdg-cache/fontconfig"
+install -d /app/share/licenses/io.github.diegopn.ovenbird/latex-resources
+cp -a licenses/. /app/share/licenses/io.github.diegopn.ovenbird/latex-resources/
 cp -a bundles "$cache_root/"
 export TECTONIC_CACHE_DIR="$cache_root"
 export XDG_CACHE_HOME="$work_root/xdg-cache"

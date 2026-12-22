@@ -17,6 +17,12 @@ on:
       - src/**
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to validate (for example v0.7.0)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -35,6 +41,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Install Flatpak builder
         run: |
@@ -44,10 +52,18 @@ jobs:
       - name: Add Flathub remote
         run: flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
+      - name: Generate submission manifest
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          git fetch origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          python3 flatpak/prepare-flathub.py "$RELEASE_TAG" "$RUNNER_TEMP/io.github.diegopn.ovenbird.json" --packaging-ref "$GITHUB_SHA"
+
       - name: Build architecture-specific bundle
         env:
           PACKAGE_ARCH: ${{ matrix.arch }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
         run: |
           case "$(uname -m)" in
             x86_64) actual_arch=x86_64 ;;
@@ -58,6 +74,10 @@ jobs:
 
           safe_tag="${RELEASE_TAG//\//-}"
           bundle="Ovenbird-${safe_tag}-${PACKAGE_ARCH}.flatpak"
+          manifest=flatpak/io.github.diegopn.ovenbird.release.json
+          if [ "$GITHUB_EVENT_NAME" = release ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            manifest="$RUNNER_TEMP/io.github.diegopn.ovenbird.json"
+          fi
 
           flatpak-builder \
             --arch="$PACKAGE_ARCH" \
@@ -66,9 +86,10 @@ jobs:
             --force-clean \
             --install-deps-from=flathub \
             --repo=flatpak-repo \
+            --sandbox \
             --user \
             .flatpak-build \
-            flatpak/io.github.diegopn.ovenbird.release.json
+            "$manifest"
 
           flatpak build-bundle \
             --arch="$PACKAGE_ARCH" \
