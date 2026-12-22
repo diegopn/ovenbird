@@ -19,6 +19,14 @@ Individual resources retain their upstream licenses. See the
 [TeX Live copying conditions](https://tug.org/texlive/copying.html) and
 the notices in the respective resource files.
 
+`licenses/` provides reference texts for the license families found in the
+resource cache. The Flatpak build installs them under
+`/app/share/licenses/io.github.diegopn.ovenbird/latex-resources/`.
+Copyright and package-specific notices remain in the cached files. These
+reference texts do not replace those notices or establish a single license
+for the cache. The texts are from the SPDX License List
+(https://github.com/spdx/license-list-data/tree/main/text).
+
 ## Release manifest
 
 After the release tag exists and is available on GitHub, generate the
