@@ -1,0 +1,22 @@
+{
+  "name": "tectonic",
+  "buildsystem": "simple",
+  "build-options": {
+    "env": {
+      "CARGO_HOME": "/run/build/tectonic/cargo"
+    }
+  },
+  "build-commands": [
+    "cargo build --offline --locked --release --features external-harfbuzz --bin tectonic",
+    "install -Dm755 target/release/tectonic /app/bin/tectonic"
+  ],
+  "sources": [
+    {
+      "type": "git",
+      "url": "https://github.com/tectonic-typesetting/tectonic.git",
+      "tag": "tectonic@0.17.0",
+      "commit": "8c0126a9653239a2e6e0a5274af9b8510f643030"
+    },
+    "tectonic-cargo-sources.json"
+  ]
+}

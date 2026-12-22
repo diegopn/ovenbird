@@ -1,6 +1,7 @@
 use crate::bibtex::{parse_bibtex, serialize_bibtex, BibEntry, Bibliography};
 use crate::storage::{atomic_write, xdg_data_home};
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::PathBuf;
@@ -291,6 +292,29 @@ impl LocalLibrary {
                     .any(|author| author_identity(author) == name)
             })
             .cloned()
+            .collect()
+    }
+
+    pub fn reference_counts_by_author(&self) -> HashMap<String, usize> {
+        let mut counts_by_identity = HashMap::new();
+        for entry in &self.bibliography.entries {
+            let mut seen = HashSet::new();
+            for author in crate::bibtex::split_bibtex_names(entry.get("author")) {
+                let identity = author_identity(&author);
+                if !identity.is_empty() && seen.insert(identity.clone()) {
+                    *counts_by_identity.entry(identity).or_insert(0) += 1;
+                }
+            }
+        }
+        self.authors
+            .iter()
+            .map(|author| {
+                let count = counts_by_identity
+                    .get(&author_identity(&author.citation_name))
+                    .copied()
+                    .unwrap_or(0);
+                (author.citation_name.clone(), count)
+            })
             .collect()
     }
 
@@ -728,5 +752,34 @@ mod author_profile_tests {
             library.find("paper").unwrap().get("author"),
             "Doe, Janet and Smith, Alex"
         );
+    }
+
+    #[test]
+    fn reference_counts_by_author_count_each_reference_once_per_author() {
+        let mut first = BibEntry::new("article", "first");
+        first.set("author", "Doe, Jane and {DOE, JANE} and {Research Group}");
+        let mut second = BibEntry::new("article", "second");
+        second.set("author", "doe, jane and {Research Group}");
+        let mut third = BibEntry::new("article", "third");
+        third.set("author", "Smith, Alex");
+        let library = super::LocalLibrary {
+            bibliography: Bibliography {
+                entries: vec![first, second, third],
+                directives: Vec::new(),
+            },
+            authors: vec![
+                AuthorProfile::from_citation_name("Doe, Jane"),
+                AuthorProfile::from_citation_name("{Research Group}"),
+                AuthorProfile::from_citation_name("Smith, Alex"),
+            ],
+            ..super::LocalLibrary::empty()
+        };
+
+        let counts = library.reference_counts_by_author();
+
+        assert_eq!(counts.get("Doe, Jane"), Some(&2));
+        assert_eq!(counts.get("{Research Group}"), Some(&2));
+        assert_eq!(counts.get("Smith, Alex"), Some(&1));
+        assert_eq!(counts.len(), 3);
     }
 }

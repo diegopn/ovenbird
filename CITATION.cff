@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it using the metadata in this file."
+title: "Ovenbird"
+authors:
+  - family-names: "Nascimento"
+    given-names: "Diego Pereira do"
+    email: "diego@teologico.club"
+    orcid: "https://orcid.org/0009-0008-6487-9890"
+    website: "https://diegopn.github.io/"
+abstract: "Native desktop workspace for editing and compiling LaTeX projects and managing a local BibTeX library."
+type: software
+license: "GPL-3.0-or-later"
+version: "0.7.0"
+repository-code: "https://github.com/diegopn/ovenbird"

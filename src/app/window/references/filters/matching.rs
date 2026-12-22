@@ -23,17 +23,28 @@ pub(in crate::app::window) fn reference_filter_author_names(
     citation_names: &[String],
     profiles: &[AuthorProfile],
 ) -> Vec<String> {
-    sorted_reference_values(citation_names.iter().map(|citation_name| {
-        profiles
-            .iter()
-            .find(|profile| {
-                author_selection_identity(&profile.citation_name)
-                    == author_selection_identity(citation_name)
-            })
-            .map(|profile| bibtex::display_bibtex_text(&profile.full_name))
-            .filter(|full_name| !full_name.trim().is_empty())
-            .unwrap_or_else(|| bibtex::display_bibtex_text(citation_name))
-    }))
+    let mut profile_names = HashMap::new();
+    for profile in profiles {
+        profile_names
+            .entry(author_selection_identity(&profile.citation_name))
+            .or_insert_with(|| bibtex::display_bibtex_text(&profile.full_name));
+    }
+
+    let mut seen = HashSet::new();
+    let names = citation_names.iter().filter_map(|citation_name| {
+        let identity = author_selection_identity(citation_name);
+        if !seen.insert(identity.clone()) {
+            return None;
+        }
+        Some(
+            profile_names
+                .get(&identity)
+                .filter(|full_name: &&String| !full_name.trim().is_empty())
+                .cloned()
+                .unwrap_or_else(|| bibtex::display_bibtex_text(citation_name)),
+        )
+    });
+    sorted_reference_values(names)
 }
 
 pub(in crate::app::window) fn sorted_reference_values(

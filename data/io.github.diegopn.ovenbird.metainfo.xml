@@ -61,6 +61,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.7.0" date="2026-12-22" type="stable">
+      <description>
+        <p>Large reference lists and citation selection are faster and use less memory.</p>
+        <p>Flatpak packages include local LaTeX resources for the bundled templates and common academic packages.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-11-29" type="stable">
       <description>
         <p>Ovenbird uses less memory and CPU. Flatpak packages are now available for Linux x86_64 and aarch64.</p>
