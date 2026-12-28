@@ -14,6 +14,7 @@ endif
 rust_sources = files(
   'main.rs',
   'lib.rs',
+  'desktop_runtime.rs',
   'app/mod.rs',
   'app/settings.rs',
   'app/application_menu.rs',

@@ -3,17 +3,47 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 const DOMAIN: &str = "ovenbird";
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 const LC_ALL: i32 = 6;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+const LC_ALL: i32 = 0;
 static INITIALIZED: OnceLock<()> = OnceLock::new();
 
+#[cfg_attr(any(target_os = "macos", target_os = "windows"), link(name = "intl"))]
 unsafe extern "C" {
     fn setlocale(category: i32, locale: *const c_char) -> *mut c_char;
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        link_name = "libintl_bindtextdomain"
+    )]
     fn bindtextdomain(domainname: *const c_char, dirname: *const c_char) -> *mut c_char;
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        link_name = "libintl_bind_textdomain_codeset"
+    )]
     fn bind_textdomain_codeset(domainname: *const c_char, codeset: *const c_char) -> *mut c_char;
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        link_name = "libintl_textdomain"
+    )]
     fn textdomain(domainname: *const c_char) -> *mut c_char;
-    #[link_name = "gettext"]
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        link_name = "libintl_gettext"
+    )]
+    #[cfg_attr(
+        not(any(target_os = "macos", target_os = "windows")),
+        link_name = "gettext"
+    )]
     fn c_gettext(msgid: *const c_char) -> *mut c_char;
-    #[link_name = "ngettext"]
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        link_name = "libintl_ngettext"
+    )]
+    #[cfg_attr(
+        not(any(target_os = "macos", target_os = "windows")),
+        link_name = "ngettext"
+    )]
     fn c_ngettext(singular: *const c_char, plural: *const c_char, count: usize) -> *mut c_char;
 }
 

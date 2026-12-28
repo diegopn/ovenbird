@@ -1,0 +1,94 @@
+name: Windows packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal --target x86_64-pc-windows-gnu
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            python
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-gtk4
+            mingw-w64-x86_64-libadwaita
+            mingw-w64-x86_64-gtksourceview5
+            mingw-w64-x86_64-libpanel
+            mingw-w64-x86_64-poppler
+            mingw-w64-x86_64-gettext-tools
+            mingw-w64-x86_64-librsvg
+            mingw-w64-x86_64-adwaita-icon-theme
+      - name: Build application
+        run: |
+          set -euo pipefail
+          export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$PATH"
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          mkdir -p "$temp/ovenbird-cargo"
+          cp -R cargo-cache/registry "$temp/ovenbird-cargo/"
+          export CARGO_HOME="$(cygpath -w "$temp/ovenbird-cargo")"
+          export PKG_CONFIG_ALLOW_CROSS=1
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=C:/msys64/mingw64/bin/gcc.exe
+          for dep in 'gtk4 >= 4.20' 'libadwaita-1 >= 1.8' 'gtksourceview-5 >= 5.18' 'libpanel-1 >= 1.10.4' 'poppler-glib >= 0.18'; do
+            pkg-config --exists "$dep" || { echo "Missing $dep"; exit 1; }
+          done
+          rustup run 1.92.0 cargo fetch --locked --target x86_64-pc-windows-gnu
+          rustup run 1.92.0 cargo build --release --locked --offline --target x86_64-pc-windows-gnu --features poppler-preview
+      - name: Bundle GTK and application resources
+        run: |
+          set -euo pipefail
+          python packaging/desktop/bundle.py windows /mingw64 dist/Ovenbird target/x86_64-pc-windows-gnu/release/ovenbird.exe
+      - name: Create installer and portable archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $root = (Resolve-Path dist/Ovenbird).Path
+          $output = Join-Path (Resolve-Path dist).Path "Ovenbird-$version-windows-x86_64-setup.exe"
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $makensis)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $makensis "/DBUNDLE=$root" "/DOUTPUT=$output" packaging/desktop/installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path dist/Ovenbird -DestinationPath "dist/Ovenbird-$version-windows-x86_64-portable.zip"
+      - name: Smoke test portable application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $process = Start-Process -FilePath (Resolve-Path dist/Ovenbird/ovenbird.exe) -PassThru
+          Start-Sleep -Seconds 15
+          if ($process.HasExited) { throw "Ovenbird exited with $($process.ExitCode)" }
+          Stop-Process -Id $process.Id -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ovenbird-windows-x86_64
+          path: |
+            dist/*.exe
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
