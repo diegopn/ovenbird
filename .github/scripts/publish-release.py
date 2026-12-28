@@ -68,13 +68,14 @@ with tempfile.TemporaryDirectory() as temp:
                             "--name", name, "--dir", str(folder)], check=True)
             for extension in extensions:
                 files = [p for p in folder.rglob("*") if p.is_file() and p.name.endswith(extension)]
-                if len(files) != 1:
-                    raise SystemExit(f"Expected one {extension} in {name}, got {len(files)}")
-                file = files[0]
-                dest = output / f"{file.name[:-len(extension)]}-{source[:7]}{extension}"
-                if dest.exists():
-                    raise SystemExit(f"Duplicate asset {dest.name}")
-                shutil.copyfile(file, dest)
+                if not files or (extension != ".rpm" and len(files) != 1):
+                    raise SystemExit(f"Unexpected {extension} count in {name}: {len(files)}")
+                for file in files:
+                    dest = output / f"{file.name[:-len(extension)]}-{source[:7]}{extension}"
+                    if dest.exists():
+                        raise SystemExit(f"Duplicate asset {dest.name}")
+                    shutil.copyfile(file, dest)
+
     sums = []
     for file in sorted(output.iterdir()):
         digest = hashlib.file_digest(file.open("rb"), "sha256").hexdigest()

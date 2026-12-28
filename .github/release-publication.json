@@ -5,6 +5,8 @@
     "appimage-packaging",
     "packaging-native",
     "feature/desktop-windows-macos",
-    "feature/release-publication"
-  ]
+    "feature/release-publication",
+    "feature/release-publication-fix"
+  ],
+  "publication_revision": 2
 }
