@@ -1,0 +1,48 @@
+name: ovenbird
+base: core26
+adopt-info: ovenbird
+summary: Native GNOME LaTeX workspace
+description: |
+  Edit LaTeX projects, preview documents and manage a local BibTeX library.
+grade: stable
+confinement: strict
+
+apps:
+  ovenbird:
+    command: bin/ovenbird-launch
+    desktop: usr/share/applications/io.github.diegopn.ovenbird.desktop
+    extensions: [gnome]
+    plugs: [home, removable-media]
+
+parts:
+  ovenbird:
+    plugin: nil
+    source: .
+    build-packages:
+      - build-essential
+      - ca-certificates
+      - curl
+      - libgtk-4-dev
+      - libadwaita-1-dev
+      - libgtksourceview-5-dev
+      - libpoppler-glib-dev
+      - gettext
+      - meson
+      - ninja-build
+      - pkg-config
+      - patchelf
+      - python3
+      - unzip
+    stage-packages:
+      - libpoppler-glib8t64
+      - unzip
+    override-build: |
+      export RUSTUP_HOME="$CRAFT_PART_BUILD/rustup"
+      export CARGO_HOME="$CRAFT_PART_BUILD/cargo"
+      curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.92.0
+      export PATH="$CARGO_HOME/bin:$PATH"
+      sh packaging/build-libpanel.sh
+      export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+      sh packaging/stage-app.sh "$CRAFT_PART_INSTALL" "$CRAFT_PART_BUILD/ovenbird-build"
+      install -Dm755 packaging/snap/ovenbird-launch "$CRAFT_PART_INSTALL/bin/ovenbird-launch"
+      craftctl set version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')"
