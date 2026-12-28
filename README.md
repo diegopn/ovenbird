@@ -31,7 +31,7 @@ Ovenbird keeps LaTeX projects as ordinary files while bringing editing, compilat
 | Write | Code and visual editing for `.tex`, with shared undo and redo. |
 | Organize | Project files and folders, plus tables, equations, images, links, notes, and citations. |
 | Cite | A local BibTeX library with search, tags, import, and export. |
-| Compile | `latexmk`, `pdflatex`, or Tectonic, with PDF and image previews. The Flatpak includes Tectonic. |
+| Compile | `latexmk`, `pdflatex`, or Tectonic, with PDF and image previews. Flatpak development builds include Tectonic. |
 | Start a document | Bundled ABNT, IEEE, ACM, Elsevier, and Springer Nature templates. |
 
 Visual mode supports a focused subset of LaTeX. Unknown commands and environments remain source text, so unsupported content is preserved.
@@ -124,21 +124,34 @@ The repository pins Rust 1.92.0, including `rustfmt` and Clippy, in `rust-toolch
 
 Meson invokes Cargo with `Cargo.lock` and network access disabled. Build artifacts and the Cargo home stay inside the build directory. If you already have a build directory from another Meson version, configure a new directory instead of deleting existing project files. See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before submitting Rust changes; GitHub Actions runs them on pushes and pull requests.
 
-### Stable release downloads
+### Linux release packages
 
-New stable releases provide Flatpak installers for both `x86_64` (64-bit Intel/AMD) and `aarch64` (64-bit ARM). Download the `.flatpak` file matching your machine; the adjacent `.sha256` file contains its checksum. Install the downloaded file with:
+GitHub Releases provide RPM, DEB and Snap packages for x86_64 and aarch64.
+The RPM targets Fedora 44 and the DEB targets Ubuntu 26.04. Other distributions
+must meet the runtime library requirements described above. Download the package
+for your architecture from [Releases](https://github.com/diegopn/ovenbird/releases/latest).
+
+Install a downloaded package with the corresponding command, substituting its filename.
 
 ```sh
-flatpak install --user --bundle ./Ovenbird-vX.Y.Z-aarch64.flatpak
+sudo dnf install ./ovenbird.rpm
+sudo apt install ./ovenbird.deb
+sudo snap install --dangerous ./ovenbird.snap
 ```
 
-Replace the example filename with the downloaded asset; use `x86_64` or `aarch64` to match your processor.
+Snap packages use strict confinement. File access is available through desktop
+portals and the home interface. Removable media access may require
+`sudo snap connect ovenbird:removable-media`. Snap Store publication is not
+configured. Native packages use separately installed LaTeX tools. Strict Snap
+confinement limits access to host LaTeX tools.
 
-Flatpak may download GNOME Platform 51 from Flathub during installation, so an internet connection is required unless that runtime is already installed.
+The RPM, DEB and Snap workflows build on pushes to `develop` and `main`, on
+manual dispatch, and when a release is published. Push and manual builds provide
+GitHub Actions artifacts. Published releases receive the packages as assets.
 
 ### Local Flatpak development
 
-Use `flatpak/io.github.diegopn.ovenbird.json` for local development builds. It uses the `.Devel` application ID. Use `flatpak/io.github.diegopn.ovenbird.release.json` when preparing a stable release package; it uses the stable application ID.
+Use `flatpak/io.github.diegopn.ovenbird.json` for local development builds. It uses the `.Devel` application ID. The older stable manifest remains available for local use. GitHub Releases no longer build Flatpak packages.
 
 ```sh
 flatpak-builder --user --force-clean .flatpak-build flatpak/io.github.diegopn.ovenbird.json
