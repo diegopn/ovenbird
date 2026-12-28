@@ -126,7 +126,7 @@ Meson invokes Cargo with `Cargo.lock` and network access disabled. Build artifac
 
 ### Linux release packages
 
-GitHub Releases provide RPM, DEB and Snap packages for x86_64 and aarch64.
+GitHub Releases provide RPM, DEB, Snap and AppImage packages for x86_64 and aarch64.
 The RPM targets Fedora 44 and the DEB targets Ubuntu 26.04. Other distributions
 must meet the runtime library requirements described above. Download the package
 for your architecture from [Releases](https://github.com/diegopn/ovenbird/releases/latest).
@@ -137,7 +137,11 @@ Install a downloaded package with the corresponding command, substituting its fi
 sudo dnf install ./ovenbird.rpm
 sudo apt install ./ovenbird.deb
 sudo snap install --dangerous ./ovenbird.snap
+chmod +x ./Ovenbird.AppImage
+./Ovenbird.AppImage
 ```
+
+AppImages are built on Fedora 43 and require a compatible host glibc. They include GTK and the application libraries. Older distributions may not run them. AppImage execution may require FUSE; extraction is available with `--appimage-extract`.
 
 Snap packages use strict confinement. File access is available through desktop
 portals and the home interface. Removable media access may require
@@ -145,7 +149,7 @@ portals and the home interface. Removable media access may require
 configured. Native packages use separately installed LaTeX tools. Strict Snap
 confinement limits access to host LaTeX tools.
 
-The RPM, DEB and Snap workflows build on pushes to `develop` and `main`, on
+The RPM, DEB, Snap and AppImage workflows build on pushes to `develop` and `main`, on
 manual dispatch, and when a release is published. Push and manual builds provide
 GitHub Actions artifacts. Published releases receive the packages as assets.
 
