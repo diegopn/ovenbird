@@ -30,7 +30,7 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
-          dnf install -y gcc git curl tar gzip python3 meson ninja-build pkgconf-pkg-config \
+          dnf install -y file gcc git curl tar gzip python3 meson ninja-build pkgconf-pkg-config \
             gettext desktop-file-utils gtk4-devel libadwaita-devel gtksourceview5-devel \
             libpanel-devel poppler-glib-devel gdk-pixbuf2-devel \
             glycin-loaders bubblewrap librsvg2 adwaita-icon-theme hicolor-icon-theme glib2-devel unzip \
