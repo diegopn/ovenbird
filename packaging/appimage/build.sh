@@ -7,6 +7,8 @@ tools="$work/tools"
 mkdir -p "$appdir" dist
 sh packaging/appimage/download-tools.sh "$tools"
 export APPIMAGE_EXTRACT_AND_RUN=1
+# linuxdeploy's bundled strip cannot process Fedora's .relr.dyn sections.
+export NO_STRIP=1
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
 arch=$(uname -m)
 
