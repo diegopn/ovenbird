@@ -58,3 +58,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Publish Snaps to Snap Store
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::warning::Snap Store publication skipped: configure SNAPCRAFT_STORE_CREDENTIALS."
+            exit 0
+          fi
+          sudo snap install snapcraft --classic
+          for package in dist/*.snap; do
+            test -f "$package" || exit 1
+            snapcraft upload "$package" --release=stable
+          done
