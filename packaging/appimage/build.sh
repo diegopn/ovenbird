@@ -32,6 +32,13 @@ args=(--appdir "$appdir" --executable "$appdir/usr/bin/ovenbird"
   --icon-file "$PWD/data/io.github.diegopn.ovenbird.svg")
 while IFS= read -r loader; do args+=(--executable "$loader"); done < "$work/loaders"
 "$tools/linuxdeploy" "${args[@]}"
+# linuxdeploy excludes these libraries by default. GTK needs the versions
+# used at build time, especially on minimal installations.
+for lib in libharfbuzz.so.0 libfribidi.so.0 libfontconfig.so.1 libfreetype.so.6 \
+  libz.so.1 libexpat.so.1 libstdc++.so.6 libgmp.so.10 libgpg-error.so.0 libcom_err.so.2; do
+  source_lib=$(ldconfig -p | awk -v name="$lib" '$1 == name {print $NF; exit}')
+  if [ -n "$source_lib" ]; then cp -L "$source_lib" "$appdir/usr/lib/$lib"; fi
+done
 rm -f "$appdir/AppRun"
 install -m755 packaging/appimage/AppRun "$appdir/AppRun"
 export ARCH="$arch"
