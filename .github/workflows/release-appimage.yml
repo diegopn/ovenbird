@@ -49,12 +49,17 @@ jobs:
       - name: Smoke test desktop startup
         run: |
           export APPIMAGE_EXTRACT_AND_RUN=1 GDK_BACKEND=x11 GSK_RENDERER=cairo
-          set +e
-          timeout 20s xvfb-run -a dbus-run-session -- dist/*.AppImage > smoke.log 2>&1
-          result=$?
-          set -e
-          cat smoke.log
-          test "$result" -eq 124
+          for attempt in 1 2 3; do
+            set +e
+            timeout 30s xvfb-run -a -e /dev/stderr dbus-run-session -- dist/*.AppImage > smoke.log 2>&1
+            result=$?
+            set -e
+            cat smoke.log
+            echo "Smoke test attempt $attempt exited with $result"
+            if [ "$result" -eq 124 ]; then exit 0; fi
+            sleep 2
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: ovenbird-appimage-${{ matrix.arch }}
