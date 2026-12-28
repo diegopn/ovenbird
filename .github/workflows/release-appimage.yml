@@ -1,0 +1,83 @@
+name: AppImage packages
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: registry.fedoraproject.org/fedora:43
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf install -y gcc git curl tar gzip python3 meson ninja-build pkgconf-pkg-config \
+            gettext desktop-file-utils gtk4-devel libadwaita-devel gtksourceview5-devel \
+            libpanel-devel poppler-glib-devel gdk-pixbuf2-devel gdk-pixbuf2-modules \
+            librsvg2 adwaita-icon-theme hicolor-icon-theme glib2-devel unzip \
+            xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust
+        run: sh packaging/install-rust.sh
+      - name: Build AppImage
+        env:
+          PACKAGE_ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(uname -m)" = "$PACKAGE_ARCH"
+          bash packaging/appimage/build.sh
+      - name: Smoke test desktop startup
+        run: |
+          export APPIMAGE_EXTRACT_AND_RUN=1 GDK_BACKEND=x11 GSK_RENDERER=cairo
+          set +e
+          timeout 20s xvfb-run -a dbus-run-session -- dist/*.AppImage > smoke.log 2>&1
+          result=$?
+          set -e
+          cat smoke.log
+          test "$result" -eq 124
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ovenbird-appimage-${{ matrix.arch }}
+          path: |
+            dist/*.AppImage
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ovenbird-appimage-*
+          merge-multiple: true
+          path: dist
+      - name: Attach AppImages to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
