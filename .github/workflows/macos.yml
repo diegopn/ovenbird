@@ -1,0 +1,79 @@
+name: macOS Apple Silicon packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install native dependencies
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          brew install gtk4 libadwaita gtksourceview5 libpanel poppler pkgconf gettext librsvg adwaita-icon-theme
+          echo "$(brew --prefix gettext)/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Rust
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+      - name: Build application
+        run: |
+          set -euo pipefail
+          for dep in 'gtk4 >= 4.20' 'libadwaita-1 >= 1.8' 'gtksourceview-5 >= 5.18' 'libpanel-1 >= 1.10.4' 'poppler-glib >= 0.18'; do
+            pkg-config --exists "$dep" || { echo "Missing $dep"; exit 1; }
+          done
+          mkdir -p "$RUNNER_TEMP/ovenbird-cargo"
+          cp -R cargo-cache/registry "$RUNNER_TEMP/ovenbird-cargo/"
+          export CARGO_HOME="$RUNNER_TEMP/ovenbird-cargo"
+          export RUSTFLAGS="-L native=$(brew --prefix gettext)/lib"
+          rustup run 1.92.0 cargo fetch --locked --target aarch64-apple-darwin
+          rustup run 1.92.0 cargo build --release --locked --offline --target aarch64-apple-darwin --features poppler-preview
+      - name: Bundle and sign application
+        run: |
+          set -euo pipefail
+          app="$PWD/dist/Ovenbird.app"
+          python3 packaging/desktop/bundle.py macos "$(brew --prefix)" "$app/Contents/Resources" target/aarch64-apple-darwin/release/ovenbird
+          python3 packaging/desktop/info.py "$app/Contents/Info.plist"
+          codesign --force --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          file "$app/Contents/MacOS/ovenbird" | grep arm64
+      - name: Smoke test application
+        run: |
+          set -euo pipefail
+          app="$PWD/dist/Ovenbird.app"
+          "$app/Contents/MacOS/ovenbird" > "$RUNNER_TEMP/ovenbird-smoke.log" 2>&1 &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/ovenbird-smoke.log"
+            wait "$pid" || true
+            exit 1
+          fi
+          kill "$pid"
+      - name: Create disk image
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          mkdir -p "$RUNNER_TEMP/ovenbird-dmg"
+          cp -R dist/Ovenbird.app "$RUNNER_TEMP/ovenbird-dmg/"
+          ln -s /Applications "$RUNNER_TEMP/ovenbird-dmg/Applications"
+          hdiutil create -volname Ovenbird -srcfolder "$RUNNER_TEMP/ovenbird-dmg" -format UDZO "dist/Ovenbird-$version-macos-arm64.dmg"
+          ditto -c -k --sequesterRsrc --keepParent dist/Ovenbird.app "dist/Ovenbird-$version-macos-arm64.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ovenbird-macos-arm64
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 30

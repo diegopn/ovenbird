@@ -15,7 +15,16 @@ impl ArchiveTool {
     fn program(self) -> &'static str {
         match self {
             Self::Unzip => "unzip",
-            Self::Bsdtar => "bsdtar",
+            Self::Bsdtar => {
+                #[cfg(windows)]
+                {
+                    "tar"
+                }
+                #[cfg(not(windows))]
+                {
+                    "bsdtar"
+                }
+            }
         }
     }
 
@@ -63,6 +72,9 @@ impl ArchiveTool {
 fn command_exists(program: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|path| {
         std::env::split_paths(&path).any(|directory| {
+            #[cfg(windows)]
+            let candidate = directory.join(format!("{program}.exe"));
+            #[cfg(not(windows))]
             let candidate = directory.join(program);
             candidate.is_file() && {
                 #[cfg(unix)]
@@ -83,7 +95,7 @@ fn command_exists(program: &str) -> bool {
 fn available_archive_tool() -> Result<ArchiveTool, String> {
     if command_exists("unzip") {
         Ok(ArchiveTool::Unzip)
-    } else if command_exists("bsdtar") {
+    } else if command_exists(ArchiveTool::Bsdtar.program()) {
         Ok(ArchiveTool::Bsdtar)
     } else {
         Err("The app runtime has no ZIP extraction utility.".to_owned())
