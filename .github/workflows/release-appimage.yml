@@ -30,7 +30,7 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
-          dnf install -y file gcc git curl tar gzip python3 meson ninja-build pkgconf-pkg-config \
+          dnf install -y gdb file gcc git curl tar gzip python3 meson ninja-build pkgconf-pkg-config \
             gettext desktop-file-utils gtk4-devel libadwaita-devel gtksourceview5-devel \
             libpanel-devel poppler-glib-devel gdk-pixbuf2-devel \
             glycin-loaders bubblewrap librsvg2 adwaita-icon-theme hicolor-icon-theme glib2-devel unzip \
@@ -60,6 +60,20 @@ jobs:
             sleep 2
           done
           exit 1
+      - name: Diagnose failed desktop startup
+        if: failure()
+        run: |
+          image=$(find dist -name '*.AppImage' -print -quit)
+          if [ -z "$image" ]; then exit 0; fi
+          "$image" --appimage-version || true
+          "$image" --appimage-extract > /dev/null || exit 1
+          export LD_LIBRARY_PATH="$PWD/squashfs-root/usr/lib"
+          export XDG_DATA_DIRS="$PWD/squashfs-root/usr/share:/usr/share"
+          export GSETTINGS_SCHEMA_DIR="$PWD/squashfs-root/usr/share/glib-2.0/schemas"
+          export OVENBIRD_TEMPLATE_DIR="$PWD/squashfs-root/usr/share/io.github.diegopn.ovenbird/templates"
+          export GDK_BACKEND=x11 GSK_RENDERER=cairo
+          timeout 45s xvfb-run -a -e /dev/stderr dbus-run-session -- \
+            gdb -batch -ex run -ex "thread apply all bt" --args "$PWD/squashfs-root/usr/bin/ovenbird" || true
       - uses: actions/upload-artifact@v7
         with:
           name: ovenbird-appimage-${{ matrix.arch }}
