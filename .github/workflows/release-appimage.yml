@@ -74,7 +74,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth dbus-x11 \
-            libgl1 libegl1 libfontconfig1 ca-certificates
+            libgl1 libegl1 libfontconfig1 ca-certificates gdb
       - uses: actions/download-artifact@v8
         with:
           name: ovenbird-appimage-${{ matrix.arch }}
@@ -92,7 +92,16 @@ jobs:
           set -e
           cat smoke.log
           echo "Desktop startup exited with $result"
-          test "$result" -eq 124
+          if [ "$result" -ne 124 ]; then
+            root="$PWD/squashfs-root"
+            export XDG_DATA_DIRS="$root/usr/share:/usr/share"
+            export GSETTINGS_SCHEMA_DIR="$root/usr/share/glib-2.0/schemas"
+            export OVENBIRD_TEMPLATE_DIR="$root/usr/share/io.github.diegopn.ovenbird/templates"
+            timeout 45s xvfb-run -a dbus-run-session -- gdb -batch \
+              -ex "set environment LD_LIBRARY_PATH $root/usr/lib" \
+              -ex run -ex "thread apply all bt" --args "$root/usr/bin/ovenbird" || true
+            exit 1
+          fi
 
   publish:
     if: github.event_name == 'release'
