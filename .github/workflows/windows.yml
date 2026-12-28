@@ -27,20 +27,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             python
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-gtk4
-            mingw-w64-x86_64-libadwaita
-            mingw-w64-x86_64-gtksourceview5
-            mingw-w64-x86_64-libpanel
-            mingw-w64-x86_64-poppler
-            mingw-w64-x86_64-gettext-tools
-            mingw-w64-x86_64-librsvg
-            mingw-w64-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-gtksourceview5
+            mingw-w64-ucrt-x86_64-libpanel
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-gettext-tools
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
       - name: Build application
         run: |
           set -euo pipefail
@@ -50,7 +50,7 @@ jobs:
           cp -R cargo-cache/registry "$temp/ovenbird-cargo/"
           export CARGO_HOME="$(cygpath -w "$temp/ovenbird-cargo")"
           export PKG_CONFIG_ALLOW_CROSS=1
-          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=C:/msys64/mingw64/bin/gcc.exe
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=C:/msys64/ucrt64/bin/gcc.exe
           for dep in 'gtk4 >= 4.20' 'libadwaita-1 >= 1.8' 'gtksourceview-5 >= 5.18' 'libpanel-1 >= 1.10.4' 'poppler-glib >= 0.18'; do
             pkg-config --exists "$dep" || { echo "Missing $dep"; exit 1; }
           done
@@ -59,7 +59,7 @@ jobs:
       - name: Bundle GTK and application resources
         run: |
           set -euo pipefail
-          python packaging/desktop/bundle.py windows /mingw64 dist/Ovenbird target/x86_64-pc-windows-gnu/release/ovenbird.exe
+          python packaging/desktop/bundle.py windows /ucrt64 dist/Ovenbird target/x86_64-pc-windows-gnu/release/ovenbird.exe
       - name: Create installer and portable archive
         shell: pwsh
         run: |
