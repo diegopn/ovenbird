@@ -50,7 +50,7 @@ jobs:
           cp -R cargo-cache/registry "$temp/ovenbird-cargo/"
           export CARGO_HOME="$(cygpath -w "$temp/ovenbird-cargo")"
           export PKG_CONFIG_ALLOW_CROSS=1
-          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=C:/msys64/ucrt64/bin/gcc.exe
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -w /ucrt64/bin/gcc.exe)"
           for dep in 'gtk4 >= 4.20' 'libadwaita-1 >= 1.8' 'gtksourceview-5 >= 5.18' 'libpanel-1 >= 1.10.4' 'poppler-glib >= 0.18'; do
             pkg-config --exists "$dep" || { echo "Missing $dep"; exit 1; }
           done
