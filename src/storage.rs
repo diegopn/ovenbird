@@ -8,10 +8,36 @@ pub use crate::settings::{AppSettings, StartupView};
 
 static NEXT_TEMP_WRITE_ID: AtomicU64 = AtomicU64::new(0);
 
+fn platform_home(kind: &str) -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        let variable = if kind == "cache" {
+            "LOCALAPPDATA"
+        } else {
+            "APPDATA"
+        };
+        return std::env::var_os(variable).map(PathBuf::from);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let suffix = match kind {
+            "cache" => "Library/Caches",
+            _ => "Library/Application Support",
+        };
+        return std::env::var_os("HOME").map(|home| PathBuf::from(home).join(suffix));
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = kind;
+        None
+    }
+}
+
 pub fn xdg_data_home() -> PathBuf {
     std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
+        .or_else(|| platform_home("data"))
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
         .unwrap_or_else(|| PathBuf::from("/app/data"))
 }
@@ -20,6 +46,7 @@ pub fn xdg_config_home() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
+        .or_else(|| platform_home("config"))
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
         .unwrap_or_else(|| PathBuf::from("/app/config"))
 }
@@ -28,6 +55,7 @@ pub fn xdg_cache_home() -> PathBuf {
     std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
+        .or_else(|| platform_home("cache"))
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))
         .unwrap_or_else(|| PathBuf::from("/app/cache"))
 }

@@ -133,6 +133,13 @@ pub fn find_latex_engine() -> Option<(LatexEngine, PathBuf)> {
 
 fn find_program(program: &str) -> Option<PathBuf> {
     for directory in std::env::split_paths(&std::env::var_os("PATH")?) {
+        #[cfg(windows)]
+        let candidate = if Path::new(program).extension().is_none() {
+            directory.join(format!("{program}.exe"))
+        } else {
+            directory.join(program)
+        };
+        #[cfg(not(windows))]
         let candidate = directory.join(program);
         if candidate.is_file() {
             #[cfg(unix)]
