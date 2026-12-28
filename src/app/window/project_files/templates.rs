@@ -273,6 +273,10 @@ pub(in crate::app::window) fn prompt_project_name(state: &Rc<State>, parent: &Pa
 }
 
 pub(in crate::app::window) fn template_resource_root() -> PathBuf {
+    let runtime = std::env::var_os("OVENBIRD_TEMPLATE_DIR").map(PathBuf::from);
     let installed = option_env!("OVENBIRD_TEMPLATE_DIR").map(Path::new);
-    crate::templates::resource_root(installed, Path::new(env!("CARGO_MANIFEST_DIR")))
+    crate::templates::resource_root(
+        runtime.as_deref().or(installed),
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+    )
 }

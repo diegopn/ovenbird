@@ -1,0 +1,3 @@
+#!/bin/sh
+export OVENBIRD_TEMPLATE_DIR="$SNAP/usr/share/io.github.diegopn.ovenbird/templates"
+exec "$SNAP/usr/bin/ovenbird" "$@"
