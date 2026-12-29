@@ -19,6 +19,12 @@ mkdir -p "$appdir/usr/share/icons"
 cp -a /usr/share/icons/Adwaita "$appdir/usr/share/icons/"
 python3 packaging/appimage/prepare-glycin.py "$appdir" > "$work/loaders"
 python3 packaging/appimage/stage-libraries.py "$appdir" "$work/loaders"
+license_dir="$appdir/usr/share/licenses/ovenbird-glibc"
+mkdir -p "$license_dir"
+cp -a /usr/share/licenses/glibc/. "$license_dir/"
+read -r glibc_version glibc_release < <(rpm -q --qf '%{VERSION} %{RELEASE}\n' glibc)
+printf 'Corresponding Fedora source RPM:\nhttps://kojipkgs.fedoraproject.org/packages/glibc/%s/%s/src/glibc-%s-%s.src.rpm\n' \
+  "$glibc_version" "$glibc_release" "$glibc_version" "$glibc_release" > "$license_dir/SOURCE.txt"
 install -m755 packaging/appimage/AppRun "$appdir/AppRun"
 ln -s usr/share/applications/io.github.diegopn.ovenbird.desktop "$appdir/io.github.diegopn.ovenbird.desktop"
 ln -s usr/share/icons/hicolor/256x256/apps/io.github.diegopn.ovenbird.png "$appdir/io.github.diegopn.ovenbird.png"
