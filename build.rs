@@ -63,6 +63,9 @@ fn windows_icon() {
         .arg(&object)
         .status()
         .expect("run windres to compile the Windows resources");
-    assert!(status.success(), "windres failed to compile the Windows resources");
+    assert!(
+        status.success(),
+        "windres failed to compile the Windows resources"
+    );
     println!("cargo:rustc-link-arg-bins={}", object.display());
 }
