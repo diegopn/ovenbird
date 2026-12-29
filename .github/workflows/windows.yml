@@ -7,6 +7,10 @@ on:
     branches: [develop, main]
   workflow_dispatch:
     inputs:
+      screenshot_run:
+        description: Existing Windows run ID to capture screenshots from
+        required: false
+        type: string
       store_identity:
         description: Package identity name from Partner Center
         required: false
@@ -30,6 +34,7 @@ permissions:
 
 jobs:
   windows:
+    if: ${{ !inputs.screenshot_run }}
     strategy:
       fail-fast: false
       matrix:
@@ -241,3 +246,62 @@ jobs:
             dist/*.zip
           if-no-files-found: error
           retention-days: 30
+
+  store-screenshot:
+    if: ${{ inputs.screenshot_run != '' }}
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Retrieve portable build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.screenshot_run }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh run download $env:SOURCE_RUN -R $env:GITHUB_REPOSITORY -n ovenbird-windows-x86_64 -D portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archive = Get-ChildItem portable -Filter '*portable.zip' | Select-Object -First 1
+          if (!$archive) { throw 'Portable archive not found' }
+          Expand-Archive $archive.FullName -DestinationPath app
+      - name: Capture Windows desktop application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sample = Join-Path $env:RUNNER_TEMP 'Ovenbird example.tex'
+          @'
+          \documentclass{article}
+          \usepackage{amsmath}
+          \title{A short research note}
+          \author{Ovenbird example}
+          \begin{document}
+          \maketitle
+          \section{Introduction}
+          A research note begins with a clear question.
+          \section{An equation}
+          \begin{equation}
+            E = mc^2
+          \end{equation}
+          \end{document}
+          '@ | Set-Content -Encoding utf8 $sample
+          $env:GSK_RENDERER = 'cairo'
+          $exe = Get-ChildItem app -Recurse -Filter ovenbird.exe | Select-Object -First 1
+          if (!$exe) { throw 'Ovenbird executable not found' }
+          $process = Start-Process $exe.FullName -ArgumentList ('"{0}"' -f $sample) -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            if ($process.HasExited) { throw 'Ovenbird exited before capture' }
+            & ./packaging/msix/capture-window.ps1 -ProcessId $process.Id -Destination (Join-Path (Resolve-Path .).Path 'screenshots/editor.png')
+          } finally {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ovenbird-store-windows-screenshot
+          path: screenshots/*.png
+          if-no-files-found: error
