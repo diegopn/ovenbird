@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assemble a relocatable GTK desktop bundle from the runner's native libraries."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -18,16 +19,17 @@ def copy_tree(source, destination):
 
 
 def resources(prefix, root, project):
+    metadata = json.loads((project / "packaging/metadata/ovenbird.json").read_text(encoding="utf-8"))
     share = root / "share"
     for name in ("glib-2.0/schemas", "icons/Adwaita", "icons/hicolor", "themes"):
         copy_tree(prefix / "share" / name, share / name)
     schemas = share / "glib-2.0/schemas"
     if schemas.is_dir():
         subprocess.run([str(prefix / "bin/glib-compile-schemas"), str(schemas)], check=True)
-    copy_tree(project / "src/templates", share / "io.github.diegopn.ovenbird/templates")
-    icon = share / "icons/hicolor/scalable/apps/io.github.diegopn.ovenbird.svg"
+    copy_tree(project / "src/templates", share / metadata["app_id"] / "templates")
+    icon = share / "icons/hicolor/scalable/apps" / (metadata["app_id"] + ".svg")
     icon.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(project / "data/io.github.diegopn.ovenbird.svg", icon)
+    shutil.copy2(project / metadata["icon"], icon)
     for po in (project / "po").glob("*.po"):
         if po.name == "ovenbird.pot":
             continue

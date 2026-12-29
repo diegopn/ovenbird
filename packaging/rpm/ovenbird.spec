@@ -3,7 +3,7 @@ Version: %{ovenbird_version}
 Release: 1%{?dist}
 Summary: LaTeX editor and bibliography manager for GNOME
 License: GPL-3.0-or-later
-URL: https://github.com/diegopn/ovenbird
+URL: https://diegopn.github.io/ovenbird-site/
 Source0: ovenbird-%{version}.tar.gz
 BuildRequires: gcc
 BuildRequires: meson
@@ -33,7 +33,7 @@ Features
 - Organize project files and insert tables, equations, images and citations.
 - Search, tag, import and export local BibTeX references.
 - Compile documents with supported LaTeX engines and preview the resulting
-PDF.
+  PDF.
 - Start from bundled ABNT, IEEE, ACM, Elsevier and Springer Nature templates.
 
 Projects remain ordinary files on your computer. Visual editing supports a

@@ -8,6 +8,18 @@ permissions:
   contents: read
 
 jobs:
+  metadata:
+    name: Distribution metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check shared metadata and assets
+        run: |
+          python3 packaging/metadata/sync.py check
+          python3 -m unittest discover -s packaging/metadata/tests -v
+
   quality:
     name: Build and test (${{ matrix.arch }})
     if: github.event_name == 'push' || github.event_name == 'pull_request'

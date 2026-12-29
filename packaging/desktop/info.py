@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
+"""Write macOS bundle metadata from the shared product metadata."""
+import json
 import plistlib
 import sys
-import re
+import tomllib
 from pathlib import Path
 
-version = re.search(r'^version = "([^"]+)"', Path("Cargo.toml").read_text(), re.M).group(1)
+root = Path(__file__).resolve().parents[2]
+metadata = json.loads((root / "packaging/metadata/ovenbird.json").read_text(encoding="utf-8"))
+with (root / "Cargo.toml").open("rb") as cargo:
+    version = tomllib.load(cargo)["package"]["version"]
 info = {
-    "CFBundleName": "Ovenbird",
-    "CFBundleDisplayName": "Ovenbird",
-    "CFBundleIdentifier": "io.github.diegopn.ovenbird",
-    "CFBundleExecutable": "ovenbird",
+    "CFBundleName": metadata["name"],
+    "CFBundleDisplayName": metadata["name"],
+    "CFBundleIdentifier": metadata["app_id"],
+    "CFBundleExecutable": metadata["slug"],
+    "CFBundleIconFile": "Ovenbird.icns",
     "CFBundlePackageType": "APPL",
     "CFBundleShortVersionString": version,
     "CFBundleVersion": version,
+    "CFBundleGetInfoString": f'{metadata["name"]} {version} · {metadata["summary"]} · {metadata["license"]}',
     "NSHighResolutionCapable": True,
-    "LSApplicationCategoryType": "public.app-category.productivity",
+    "LSApplicationCategoryType": metadata["mac_category"],
 }
 with open(sys.argv[1], "wb") as output:
     plistlib.dump(info, output)

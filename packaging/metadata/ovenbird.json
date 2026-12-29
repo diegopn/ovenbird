@@ -1,0 +1,142 @@
+{
+  "name": "Ovenbird",
+  "slug": "ovenbird",
+  "app_id": "io.github.diegopn.ovenbird",
+  "summary": "LaTeX editor and bibliography manager for GNOME",
+  "summaries": {
+    "en": "LaTeX editor and bibliography manager for GNOME",
+    "pt_BR": "Editor LaTeX e gerenciador de bibliografia",
+    "es": "Editor de LaTeX y gestor de bibliografía",
+    "fr": "Éditeur LaTeX et gestionnaire de bibliographie",
+    "it": "Editor LaTeX e gestione bibliografica"
+  },
+  "intro": "Ovenbird is a native GNOME workspace for writing and compiling LaTeX documents. Edit your project in source or visual mode, organize files, preview PDFs and manage a local BibTeX library in one desktop application.",
+  "features": [
+    "Edit .tex files in source and visual modes with shared undo and redo.",
+    "Organize project files and insert tables, equations, images and citations.",
+    "Search, tag, import and export local BibTeX references.",
+    "Compile documents with supported LaTeX engines and preview the resulting PDF.",
+    "Start from bundled ABNT, IEEE, ACM, Elsevier and Springer Nature templates."
+  ],
+  "notes": [
+    "Projects remain ordinary files on your computer. Visual editing supports a subset of LaTeX and preserves unsupported commands as source text. Compilation requires a supported LaTeX engine available to the application.",
+    "The interface is available in English, Brazilian Portuguese, Spanish, French and Italian."
+  ],
+  "license": "GPL-3.0-or-later",
+  "metadata_license": "CC0-1.0",
+  "urls": {
+    "homepage": "https://diegopn.github.io/ovenbird-site/",
+    "bugtracker": "https://github.com/diegopn/ovenbird/issues",
+    "help": "https://diegopn.github.io/ovenbird-site/manual/",
+    "contact": "https://diegopn.github.io/#contato",
+    "donation": "https://github.com/sponsors/diegopn",
+    "vcs-browser": "https://github.com/diegopn/ovenbird",
+    "contribute": "https://github.com/diegopn/ovenbird/blob/develop/CONTRIBUTING.md"
+  },
+  "icon": "data/io.github.diegopn.ovenbird.svg",
+  "icon_sizes": [
+    32,
+    48,
+    64,
+    128,
+    256,
+    512
+  ],
+  "screenshots": [
+    {
+      "path": "data/screenshots/ovenbird-editor-compiled.png",
+      "url": "https://raw.githubusercontent.com/diegopn/ovenbird/c5c5b4ebbabc95574c4e4d03d57942aa7ed250a3/data/screenshots/ovenbird-editor-compiled.png",
+      "width": 1920,
+      "height": 996,
+      "captions": {
+        "en": "Write LaTeX documents",
+        "es": "Escribe documentos LaTeX"
+      }
+    },
+    {
+      "path": "data/screenshots/ovenbird-references-list.png",
+      "url": "https://raw.githubusercontent.com/diegopn/ovenbird/c5c5b4ebbabc95574c4e4d03d57942aa7ed250a3/data/screenshots/ovenbird-references-list.png",
+      "width": 1920,
+      "height": 996,
+      "captions": {
+        "en": "Manage a local bibliography",
+        "es": "Gestiona una bibliografía local"
+      }
+    },
+    {
+      "path": "data/screenshots/ovenbird-reference-details.png",
+      "url": "https://raw.githubusercontent.com/diegopn/ovenbird/c5c5b4ebbabc95574c4e4d03d57942aa7ed250a3/data/screenshots/ovenbird-reference-details.png",
+      "width": 1920,
+      "height": 996,
+      "captions": {
+        "en": "View reference details and copy citations",
+        "es": "Consulta los detalles de una referencia y copia citas"
+      }
+    },
+    {
+      "path": "data/screenshots/ovenbird-authors.png",
+      "url": "https://raw.githubusercontent.com/diegopn/ovenbird/c5c5b4ebbabc95574c4e4d03d57942aa7ed250a3/data/screenshots/ovenbird-authors.png",
+      "width": 1920,
+      "height": 996,
+      "captions": {
+        "en": "Manage bibliography authors",
+        "es": "Gestiona los autores de la bibliografía"
+      }
+    }
+  ],
+  "desktop_categories": [
+    "Office",
+    "Publishing"
+  ],
+  "keywords": {
+    "en": [
+      "LaTeX",
+      "TeX",
+      "Bibliography",
+      "Writing"
+    ],
+    "pt_BR": [
+      "LaTeX",
+      "TeX",
+      "Bibliografia",
+      "Escrita"
+    ],
+    "es": [
+      "LaTeX",
+      "TeX",
+      "Bibliografía",
+      "Escritura"
+    ]
+  },
+  "snap_category": "Productivity",
+  "flatpark_category": "Office",
+  "flatpark_subcategories": [
+    "documents"
+  ],
+  "flatpark_tags": [
+    "LaTeX",
+    "TeX",
+    "BibTeX",
+    "Bibliography",
+    "Writing"
+  ],
+  "mac_category": "public.app-category.productivity",
+  "debian_section": "editors",
+  "snap_banner": "data/branding/ovenbird-snap-banner.png",
+  "asset_sha256": {
+    "data/io.github.diegopn.ovenbird.svg": "7b999860b596f9ef7e8b199d0c6e6a6f7cc1a350352bd389d48c5ce9b4799eaf",
+    "data/branding/ovenbird-snap-banner.png": "fe70d204a704e98e1a9c711721f2a0061c2ce369834267c3f7438d7d19ca9d88",
+    "data/screenshots/ovenbird-editor-compiled.png": "c3ae472beadec19ad170580b48b3504f2d1a2c50067137712739c837165accd9",
+    "data/screenshots/ovenbird-references-list.png": "0010f928a1349a56b1dc25eb1decbdb64248ef89a3973718d4eaaa99c33b8fc1",
+    "data/screenshots/ovenbird-reference-details.png": "bc2da731bef74759c5b2b9fa78d30f541e7dfccd0438f748fff96ca04ae2ac54",
+    "data/screenshots/ovenbird-authors.png": "13cd890a94af749528a22f6eac2dcf886dc85927492c392f7db3deeacbae7fc5",
+    "data/icons/32x32/io.github.diegopn.ovenbird.png": "c83282a8546cea13b505a4479c25d5e50b111e1112c4725c49ee7be83da25ec5",
+    "data/icons/48x48/io.github.diegopn.ovenbird.png": "ae6237cc63068f573a5f6a048399c64a168e8b1ab91f4ddcd2bcc317ef307f1a",
+    "data/icons/64x64/io.github.diegopn.ovenbird.png": "8efff877e4a138f91b3f190b3ae4fbdf6acd138c3e7b0960e4c91dd160d5a926",
+    "data/icons/128x128/io.github.diegopn.ovenbird.png": "b280e0b64713e21dd889b3c4cfcf5e53d4596258d23a418a92ba3a16b4618998",
+    "data/icons/256x256/io.github.diegopn.ovenbird.png": "5010a05d8c219875a981f9ad42ee1ec7a68aad21d45cdc7b63df3e9b3b2267e6",
+    "data/icons/512x512/io.github.diegopn.ovenbird.png": "e3c24b1c5796c1e8877921f8bad9a2316b3fdf7f91afd3c9eb26f26210032d5b",
+    "data/branding/ovenbird.ico": "c2cbeb4ee34b45ccf85a070b4cd409dc6b62eb538146d323269a49abb4a5376e"
+  },
+  "windows_icon": "data/branding/ovenbird.ico"
+}

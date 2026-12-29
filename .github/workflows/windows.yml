@@ -32,6 +32,7 @@ jobs:
           install: >-
             python
             mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-gtk4
             mingw-w64-ucrt-x86_64-libadwaita
@@ -60,19 +61,23 @@ jobs:
         run: |
           set -euo pipefail
           python packaging/desktop/bundle.py windows /ucrt64 dist/Ovenbird target/x86_64-pc-windows-gnu/release/ovenbird.exe
+          python packaging/metadata/icons.py ico dist/Ovenbird/ovenbird.ico
       - name: Create installer and portable archive
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $appName = python packaging/metadata/sync.py name
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $root = (Resolve-Path dist/Ovenbird).Path
+          $icon = (Resolve-Path dist/Ovenbird/ovenbird.ico).Path
           $output = Join-Path (Resolve-Path dist).Path "Ovenbird-$version-windows-x86_64-setup.exe"
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $makensis)) {
             choco install nsis --yes --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $makensis "/DBUNDLE=$root" "/DOUTPUT=$output" packaging/desktop/installer.nsi
+          & $makensis "/DBUNDLE=$root" "/DOUTPUT=$output" "/DICON=$icon" "/DAPP_NAME=$appName" packaging/desktop/installer.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path dist/Ovenbird -DestinationPath "dist/Ovenbird-$version-windows-x86_64-portable.zip"
       - name: Smoke test portable application
