@@ -27,7 +27,7 @@ $rect = New-Object WindowCapture+Rect
 if (![WindowCapture]::GetWindowRect($hwnd, [ref]$rect)) { throw 'Cannot read window bounds' }
 $width = $rect.Right - $rect.Left
 $height = $rect.Bottom - $rect.Top
-if ($width -lt 1366 -or $height -lt 768) { throw "Window is too small: ${width}x${height}" }
+if ($width -lt 800 -or $height -lt 600) { throw "Window is too small: ${width}x${height}" }
 $bitmap = [System.Drawing.Bitmap]::new($width, $height)
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 try {
@@ -45,7 +45,21 @@ try {
     }
     if ($colors.Count -lt 12) { throw "Window capture is blank ($($colors.Count) colors)" }
     New-Item -ItemType Directory -Force -Path (Split-Path $Destination) | Out-Null
-    $bitmap.Save($Destination, [System.Drawing.Imaging.ImageFormat]::Png)
+    $scale = [Math]::Max(1.0, [Math]::Max(1366.0 / $width, 768.0 / $height))
+    if ($scale -gt 1) {
+        $scaled = [System.Drawing.Bitmap]::new([int][Math]::Ceiling($width * $scale), [int][Math]::Ceiling($height * $scale))
+        $draw = [System.Drawing.Graphics]::FromImage($scaled)
+        try {
+            $draw.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $draw.DrawImage($bitmap, 0, 0, $scaled.Width, $scaled.Height)
+            $scaled.Save($Destination, [System.Drawing.Imaging.ImageFormat]::Png)
+        } finally {
+            $draw.Dispose()
+            $scaled.Dispose()
+        }
+    } else {
+        $bitmap.Save($Destination, [System.Drawing.Imaging.ImageFormat]::Png)
+    }
 } finally {
     $graphics.Dispose()
     $bitmap.Dispose()
