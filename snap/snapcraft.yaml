@@ -1,5 +1,6 @@
 name: ovenbird
 title: Ovenbird
+# Snap Store category: Productivity (managed in the Snap Store dashboard).
 base: core26
 adopt-info: ovenbird
 summary: LaTeX editor and bibliography manager for GNOME
