@@ -2,14 +2,13 @@
 """Write macOS bundle metadata from the shared product metadata."""
 import json
 import plistlib
+import re
 import sys
-import tomllib
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 metadata = json.loads((root / "packaging/metadata/ovenbird.json").read_text(encoding="utf-8"))
-with (root / "Cargo.toml").open("rb") as cargo:
-    version = tomllib.load(cargo)["package"]["version"]
+version = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
 info = {
     "CFBundleName": metadata["name"],
     "CFBundleDisplayName": metadata["name"],
