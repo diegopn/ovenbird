@@ -41,7 +41,8 @@ specs = {
     "release-deb.yml": {"ovenbird-deb-arm64": [".deb"], "ovenbird-deb-amd64": [".deb"]},
     "release-appimage.yml": {"ovenbird-appimage-aarch64": [".AppImage"], "ovenbird-appimage-x86_64": [".AppImage"]},
     "release-snap.yml": {"ovenbird-snap-arm64": [".snap"], "ovenbird-snap-amd64": [".snap"]},
-    "windows.yml": {"ovenbird-windows-x86_64": [".exe", ".zip"]},
+    "windows.yml": {"ovenbird-windows-x86_64": [".exe", ".zip"],
+                    "ovenbird-windows-arm64": [".exe", ".zip"]},
     "macos.yml": {"ovenbird-macos-arm64": [".dmg", ".zip"]},
 }
 pages = json.loads(command("gh", "api", "--paginate", "--slurp",
@@ -86,7 +87,7 @@ with tempfile.TemporaryDirectory() as temp:
     body = release["body"] or ""
     start, end = "<!-- verified-packages:start -->", "<!-- verified-packages:end -->"
     section = (f"{start}\n### Pacotes adicionais\n\n"
-               f"RPM, DEB, Snap, AppImage, Windows x64 e macOS Apple Silicon foram "
+               f"RPM, DEB, Snap, AppImage, Windows x64/ARM64 e macOS Apple Silicon foram "
                f"compilados e validados a partir do commit \x60{source}\x60 da \x60main\x60. "
                "A tag desta release permanece no commit original. Os Flatpaks existentes "
                f"foram preservados. Consulte o arquivo SHA256SUMS para verificar os novos pacotes.\n{end}")

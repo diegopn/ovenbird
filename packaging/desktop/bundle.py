@@ -72,7 +72,7 @@ def windows(prefix, root, binary, modules):
         if item in seen:
             continue
         seen.add(item)
-        output = run("objdump", "-p", item)
+        output = run(os.environ.get("OBJDUMP", "objdump"), "-p", item)
         for name in re.findall(r"DLL Name:\s*(\S+)", output, re.I):
             source = available.get(name.lower())
             if source is None:

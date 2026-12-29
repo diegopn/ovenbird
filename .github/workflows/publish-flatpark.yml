@@ -1,0 +1,50 @@
+name: Notify FlatPark of published release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify published Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          test "$latest" = "$TAG" || { echo "Release is not the latest stable release"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets |
+            jq -e --arg tag "$TAG" '
+              .tagName == $tag and (.isDraft | not) and (.isPrerelease | not) and
+              ([.assets[].name | select(test("^ovenbird_.*_amd64(-[0-9a-f]+)?\\.deb$"))] | length == 1) and
+              ([.assets[].name | select(test("^ovenbird_.*_arm64(-[0-9a-f]+)?\\.deb$"))] | length == 1)
+            ' > /dev/null
+      - name: Notify FlatPark
+        id: notify
+        continue-on-error: true
+        uses: flatpark/publish-action@b67fca1b80b095541bc011967e0a35292bed14d8 # v1
+        with:
+          app-id: io.github.diegopn.ovenbird
+          tag: ${{ inputs.tag }}
+      - name: Report notification failure
+        if: steps.notify.outcome == 'failure'
+        run: |
+          echo "::warning::FlatPark notification failed. The GitHub release remains published. Retry this workflow on main."
+          echo "FlatPark notification failed. Retry the workflow on main with the published tag." >> "$GITHUB_STEP_SUMMARY"

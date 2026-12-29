@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   publish:
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -19,6 +21,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Publish verified packages and clean merged branches
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/publish-release.py
+        run: |
+          python3 .github/scripts/publish-release.py
+          python3 -c 'import json; print("tag=" + json.load(open(".github/release-publication.json"))["tag"])' >> "$GITHUB_OUTPUT"
+
+  notify-flatpark:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/publish-flatpark.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}

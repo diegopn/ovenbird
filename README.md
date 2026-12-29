@@ -145,13 +145,26 @@ AppImages are built on Fedora 43 and require a compatible host glibc. They inclu
 
 Snap packages use strict confinement. File access is available through desktop
 portals and the home interface. Removable media access may require
-`sudo snap connect ovenbird:removable-media`. Snap Store publication is not
-configured. Native packages use separately installed LaTeX tools. Strict Snap
-confinement limits access to host LaTeX tools.
+`sudo snap connect ovenbird:removable-media`. Snap Store publishing uses the
+`SNAPCRAFT_STORE_CREDENTIALS` repository secret when configured. Native packages
+use separately installed LaTeX tools. Strict Snap confinement limits access to
+host LaTeX tools.
 
-The RPM, DEB, Snap and AppImage workflows build on pushes to `develop` and `main`, on
-manual dispatch, and when a release is published. Push and manual builds provide
-GitHub Actions artifacts. Published releases receive the packages as assets.
+DEB, RPM and Snap builds produce x86_64/amd64 and aarch64/arm64 packages on
+`develop` and `main`. Windows builds produce x86_64 and ARM64 installers and
+portable archives. AppImage and macOS builds are excluded from `develop`;
+their `main` builds remain enabled. Push and manual builds provide GitHub Actions
+artifacts. The release publication workflow collects verified packages from
+the same `main` commit.
+
+### FlatPark updates
+
+FlatPark packages the official Linux DEBs as a Flatpak. After the verified
+release assets are published, the release workflow notifies FlatPark for
+`io.github.diegopn.ovenbird`. FlatPark independently validates and publishes the
+update. If notification fails, run **Notify FlatPark of published release**
+on `main` with the published tag. The notification requires no FlatPark token.
+FlatPark also checks upstream releases on its own schedule.
 
 ### Local Flatpak development
 
