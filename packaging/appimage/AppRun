@@ -3,9 +3,9 @@ set -eu
 APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export APPDIR
 export PATH="$APPDIR/usr/bin:$PATH"
-export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export GSETTINGS_SCHEMA_DIR="$APPDIR/usr/share/glib-2.0/schemas"
+export OVENBIRD_LOCALEDIR="$APPDIR/usr/share/locale"
 export OVENBIRD_TEMPLATE_DIR="$APPDIR/usr/share/io.github.diegopn.ovenbird/templates"
 cache=$(mktemp -d "${TMPDIR:-/tmp}/ovenbird-glycin.XXXXXX")
 trap 'rm -rf "$cache"' EXIT HUP INT TERM
@@ -14,4 +14,6 @@ mkdir -p "$cache/glycin-loaders"
 cp -R "$APPDIR/usr/share/ovenbird/glycin-templates/." "$cache/glycin-loaders/"
 find "$cache/glycin-loaders" -name '*.conf' -exec sed -i "s|@APPDIR@|$escaped|g" {} +
 export GLYCIN_DATA_DIR="$cache"
-"$APPDIR/usr/bin/ovenbird" "$@"
+"$APPDIR/usr/lib/ovenbird-glibc/ld.so" \
+  --library-path "$APPDIR/usr/lib/ovenbird-glibc:$APPDIR/usr/lib" \
+  "$APPDIR/usr/bin/ovenbird" "$@"
