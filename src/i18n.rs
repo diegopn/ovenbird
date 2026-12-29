@@ -1,4 +1,4 @@
-use std::ffi::{c_char, CStr, CString};
+use std::ffi::{c_char, c_ulong, CStr, CString};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -44,7 +44,7 @@ unsafe extern "C" {
         not(any(target_os = "macos", target_os = "windows")),
         link_name = "ngettext"
     )]
-    fn c_ngettext(singular: *const c_char, plural: *const c_char, count: usize) -> *mut c_char;
+    fn c_ngettext(singular: *const c_char, plural: *const c_char, count: c_ulong) -> *mut c_char;
 }
 
 fn generic_locale(value: &str) -> bool {
@@ -123,7 +123,8 @@ pub fn ngettext(singular: &str, plural: &str, count: usize) -> String {
     initialize();
     let singular_c = CString::new(singular).unwrap_or_else(|_| CString::new("").unwrap());
     let plural_c = CString::new(plural).unwrap_or_else(|_| CString::new("").unwrap());
-    let translated = unsafe { c_ngettext(singular_c.as_ptr(), plural_c.as_ptr(), count) };
+    let translated =
+        unsafe { c_ngettext(singular_c.as_ptr(), plural_c.as_ptr(), count as c_ulong) };
     if translated.is_null() {
         return if count == 1 { singular } else { plural }.to_owned();
     }

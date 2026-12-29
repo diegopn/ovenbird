@@ -737,7 +737,11 @@ fn compile_with_engine(
     if !existing.is_empty() {
         search.push(existing);
     }
-    let mut env = HashMap::from([("BIBINPUTS".to_owned(), format!("{}:", search.join(":")))]);
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let mut env = HashMap::from([(
+        "BIBINPUTS".to_owned(),
+        format!("{}{separator}", search.join(separator)),
+    )]);
     let bundled_cache = if engine == LatexEngine::Tectonic {
         std::env::var_os("OVENBIRD_TECTONIC_CACHE_SEED").map(PathBuf::from)
     } else {
@@ -904,11 +908,14 @@ pub fn external_pdf_viewer(path: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use super::{compile_error_line, run_process};
+    #[cfg(unix)]
     use std::collections::HashMap;
     use std::fs;
     use std::path::Path;
 
+    #[cfg(unix)]
     #[test]
     fn process_error_keeps_source_line_when_stderr_also_has_output() {
         let args = [
