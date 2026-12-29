@@ -43,6 +43,8 @@ jobs:
           set -euo pipefail
           app="$PWD/dist/Ovenbird.app"
           python3 packaging/desktop/bundle.py macos "$(brew --prefix)" "$app/Contents/Resources" target/aarch64-apple-darwin/release/ovenbird
+          python3 packaging/metadata/icons.py iconset "$RUNNER_TEMP/Ovenbird.iconset"
+          iconutil -c icns "$RUNNER_TEMP/Ovenbird.iconset" -o "$app/Contents/Resources/Ovenbird.icns"
           python3 packaging/desktop/info.py "$app/Contents/Info.plist"
           codesign --force --sign - "$app"
           codesign --verify --deep --strict "$app"

@@ -7,18 +7,21 @@ trap 'rm -rf "$work"' EXIT
 sh packaging/stage-app.sh "$work/stage" "$work/build"
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
 arch=$(dpkg --print-architecture)
+summary=$(python3 packaging/metadata/sync.py summary)
+section=$(python3 packaging/metadata/sync.py debian-section)
+description=$(python3 packaging/metadata/sync.py deb-description)
 mkdir -p "$work/stage/DEBIAN" "$work/debian"
 # dpkg-shlibdeps needs a source control file even for a manually assembled package.
-cat > "$work/debian/control" <<'CONTROL'
+cat > "$work/debian/control" <<CONTROL
 Source: ovenbird
-Section: editors
+Section: $section
 Priority: optional
 Maintainer: Ovenbird maintainers <https://github.com/diegopn/ovenbird>
 Standards-Version: 4.7.0
 
 Package: ovenbird
 Architecture: any
-Description: Native GNOME LaTeX workspace
+Description: $summary
 CONTROL
 (cd "$work" && dpkg-shlibdeps --ignore-missing-info -O \
   -l"$work/stage/usr/lib/ovenbird" -e"$work/stage/usr/bin/ovenbird" \
@@ -30,11 +33,10 @@ Package: ovenbird
 Version: $version
 Architecture: $arch
 Maintainer: Ovenbird maintainers <https://github.com/diegopn/ovenbird>
-Section: editors
+Section: $section
 Priority: optional
 Depends: $deps, unzip, libgtk-4-1 (>= 4.20), libadwaita-1-0 (>= 1.8), libgtksourceview-5-0 (>= 5.18)
-Description: Native GNOME LaTeX workspace
- Edit LaTeX projects and manage a local BibTeX library.
+$description
 CONTROL
 mkdir -p dist
 dpkg-deb --root-owner-group --build "$work/stage" "dist/ovenbird_${version}_${arch}.deb"

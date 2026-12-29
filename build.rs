@@ -1,6 +1,7 @@
 use std::process::Command;
 
 fn main() {
+    windows_icon();
     println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
 
     let output = Command::new("pkg-config")
@@ -19,4 +20,52 @@ fn main() {
         "cargo:rustc-link-search=native={}",
         String::from_utf8_lossy(&output.stdout).trim()
     );
+}
+
+fn windows_icon() {
+    use std::{env, fs, path::PathBuf};
+
+    println!("cargo:rerun-if-changed=data/branding/ovenbird.ico");
+    println!("cargo:rerun-if-changed=packaging/desktop/version.rc");
+    println!("cargo:rerun-if-env-changed=WINDRES");
+    if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("windows")
+        || env::var("CARGO_CFG_TARGET_ENV").ok().as_deref() != Some("gnu")
+    {
+        return;
+    }
+
+    let root =
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("missing manifest directory"));
+    let out = PathBuf::from(env::var_os("OUT_DIR").expect("missing output directory"));
+    let icon = root.join("data/branding/ovenbird.ico");
+    let icon_path = icon.to_string_lossy().replace('\\', "\\\\");
+    let resource = out.join("ovenbird-icon.rc");
+    let object = out.join("ovenbird-icon.o");
+    let version = env!("CARGO_PKG_VERSION");
+    let numeric_version = format!(
+        "{},{},{},0",
+        env!("CARGO_PKG_VERSION_MAJOR"),
+        env!("CARGO_PKG_VERSION_MINOR"),
+        env!("CARGO_PKG_VERSION_PATCH")
+    );
+    let contents = format!(
+        "#define OVENBIRD_VERSION {numeric_version}\n\
+         #define OVENBIRD_VERSION_STRING \"{version}\\0\"\n\
+         1 ICON \"{icon_path}\"\n{}",
+        include_str!("packaging/desktop/version.rc")
+    );
+    fs::write(&resource, contents).expect("write Windows resources");
+    let windres = env::var_os("WINDRES").unwrap_or_else(|| "windres".into());
+    let status = Command::new(windres)
+        .arg("-i")
+        .arg(&resource)
+        .arg("-o")
+        .arg(&object)
+        .status()
+        .expect("run windres to compile the Windows resources");
+    assert!(
+        status.success(),
+        "windres failed to compile the Windows resources"
+    );
+    println!("cargo:rustc-link-arg-bins={}", object.display());
 }

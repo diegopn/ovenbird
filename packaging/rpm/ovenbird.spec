@@ -1,9 +1,9 @@
 Name: ovenbird
 Version: %{ovenbird_version}
 Release: 1%{?dist}
-Summary: Native GNOME LaTeX workspace
+Summary: LaTeX editor and bibliography manager for GNOME
 License: GPL-3.0-or-later
-URL: https://github.com/diegopn/ovenbird
+URL: https://diegopn.github.io/ovenbird-site/
 Source0: ovenbird-%{version}.tar.gz
 BuildRequires: gcc
 BuildRequires: meson
@@ -23,7 +23,25 @@ Requires: libpanel >= 1.10.4
 Requires: unzip
 
 %description
-Ovenbird is a GNOME workspace for editing LaTeX projects and managing BibTeX references.
+Ovenbird is a native GNOME workspace for writing and compiling LaTeX
+documents. Edit your project in source or visual mode, organize files, preview
+PDFs and manage a local BibTeX library in one desktop application.
+
+Features
+
+- Edit .tex files in source and visual modes with shared undo and redo.
+- Organize project files and insert tables, equations, images and citations.
+- Search, tag, import and export local BibTeX references.
+- Compile documents with supported LaTeX engines and preview the resulting
+  PDF.
+- Start from bundled ABNT, IEEE, ACM, Elsevier and Springer Nature templates.
+
+Projects remain ordinary files on your computer. Visual editing supports a
+subset of LaTeX and preserves unsupported commands as source text. Compilation
+requires a supported LaTeX engine available to the application.
+
+The interface is available in English, Brazilian Portuguese, Spanish, French
+and Italian.
 
 %prep
 %autosetup
