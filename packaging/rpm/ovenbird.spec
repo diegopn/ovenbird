@@ -23,9 +23,9 @@ Requires: libpanel >= 1.10.4
 Requires: unzip
 
 %description
-Ovenbird is a native GNOME workspace for writing and compiling LaTeX
-documents. Edit your project in source or visual mode, organize files, preview
-PDFs and manage a local BibTeX library in one desktop application.
+Ovenbird is a native GNOME LaTeX editor with source and visual editing, PDF
+previews and a local BibTeX bibliography manager. Open a project folder to
+organize files, compile documents and insert citations from your library.
 
 Features
 

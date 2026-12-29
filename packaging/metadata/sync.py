@@ -88,8 +88,10 @@ def appstream_text(m, old, flatpark=False):
                        f"  <metadata_license>{e(m['metadata_license'])}</metadata_license>", old, "metadata license")
     old = replace_once(r"  <project_license>[^<]*</project_license>",
                        f"  <project_license>{e(m['license'])}</project_license>", old, "project license")
-    description = ["  <description>", f"    <p>{e(m['intro'])}</p>",
-                   "    <p>Features</p>", "    <ul>"]
+    description = ["  <description>", f"    <p>{e(m['intro'])}</p>"]
+    if flatpark:
+        description.append(f"    <p>{e(m['flatpark_note'])}</p>")
+    description.extend(["    <p>Features</p>", "    <ul>"])
     description.extend(f"      <li>{e(v)}</li>" for v in m["features"])
     description.append("    </ul>")
     description.extend(f"    <p>{e(v)}</p>" for v in m["notes"])

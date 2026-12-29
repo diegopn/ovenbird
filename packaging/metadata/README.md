@@ -23,6 +23,15 @@ python3 packaging/metadata/sync.py write --flatpark-dir /caminho/registry/io.git
 
 O script preserva o endereço do rastreador de problemas do empacotamento no FlatPark. A alteração na cópia precisa ser enviada ao repositório da solicitação correspondente.
 
+O cartão do FlatPark mostra a primeira frase da descrição AppStream. A seta
+abre o texto completo. Por isso, a primeira frase deve apresentar os recursos
+principais do Ovenbird. A nota específica do pacote FlatPark fica em
+`flatpark_note` e entra apenas na cópia do catálogo.
+
+Após atualizar os metadados, confira o diff da cópia e envie a alteração ao
+repositório `flatpark/flatpark` em um PR separado. A notificação de uma release
+atualiza os arquivos do pacote e não garante a atualização da descrição.
+
 A categoria, as imagens e o banner do painel Snap Store são gerenciados no próprio painel. O banner está em `data/branding/ovenbird-snap-banner.png`. Quando esses dados mudarem, atualize também o painel e confira a ficha pública. O comentário no YAML registra a categoria escolhida, pois o Snapcraft não aceita uma categoria de loja nesse campo.
 
 ## Ícones nativos

@@ -35,6 +35,14 @@ class MetadataTests(unittest.TestCase):
                          self.metadata["features"])
         self.assertEqual(len(root.findall("screenshots/screenshot")), len(self.metadata["screenshots"]))
 
+    def test_flatpark_description_keeps_package_details(self):
+        original = (ROOT / sync.META).read_text(encoding="utf-8")
+        generated = ET.fromstring(sync.appstream_text(self.metadata, original, flatpark=True))
+        paragraphs = [p.text for p in generated.findall("description/p")]
+        self.assertEqual(paragraphs[:2], [self.metadata["intro"], self.metadata["flatpark_note"]])
+        self.assertNotIn(self.metadata["flatpark_note"],
+                         [p.text for p in ET.fromstring(original).findall("description/p")])
+
     def test_native_windows_icon(self):
         with tempfile.TemporaryDirectory() as directory:
             icon = Path(directory) / "ovenbird.ico"

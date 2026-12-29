@@ -17,7 +17,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>Ovenbird is a native GNOME workspace for writing and compiling LaTeX documents. Edit your project in source or visual mode, organize files, preview PDFs and manage a local BibTeX library in one desktop application.</p>
+    <p>Ovenbird is a native GNOME LaTeX editor with source and visual editing, PDF previews and a local BibTeX bibliography manager. Open a project folder to organize files, compile documents and insert citations from your library.</p>
     <p>Features</p>
     <ul>
       <li>Edit .tex files in source and visual modes with shared undo and redo.</li>
@@ -60,6 +60,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.8.0" date="2026-12-29" type="stable">
+      <description>
+        <p>Distribution metadata now describes the editor, PDF previews and local bibliography in more detail.</p>
+        <p>Release packaging adds RPM, DEB, Snap and AppImage builds for Linux, Windows x86_64 and ARM64 packages, and an Apple Silicon macOS bundle.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-22" type="stable">
       <description>
         <p>Large reference lists and citation selection are faster and use less memory.</p>

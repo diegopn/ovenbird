@@ -10,7 +10,8 @@
     "fr": "Éditeur LaTeX et gestionnaire de bibliographie",
     "it": "Editor LaTeX e gestione bibliografica"
   },
-  "intro": "Ovenbird is a native GNOME workspace for writing and compiling LaTeX documents. Edit your project in source or visual mode, organize files, preview PDFs and manage a local BibTeX library in one desktop application.",
+  "intro": "Ovenbird is a native GNOME LaTeX editor with source and visual editing, PDF previews and a local BibTeX bibliography manager. Open a project folder to organize files, compile documents and insert citations from your library.",
+  "flatpark_note": "The FlatPark package includes Tectonic and a local cache of LaTeX resources for the bundled templates and common academic packages. Packages outside the cache are unavailable in this package.",
   "features": [
     "Edit .tex files in source and visual modes with shared undo and redo.",
     "Organize project files and insert tables, equations, images and citations.",
@@ -92,18 +93,21 @@
     "en": [
       "LaTeX",
       "TeX",
+      "BibTeX",
       "Bibliography",
       "Writing"
     ],
     "pt_BR": [
       "LaTeX",
       "TeX",
+      "BibTeX",
       "Bibliografia",
       "Escrita"
     ],
     "es": [
       "LaTeX",
       "TeX",
+      "BibTeX",
       "Bibliografía",
       "Escritura"
     ]
