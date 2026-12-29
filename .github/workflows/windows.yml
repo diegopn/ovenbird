@@ -85,7 +85,7 @@ jobs:
           for dep in 'gtk4 >= 4.20' 'libadwaita-1 >= 1.8' 'gtksourceview-5 >= 5.18' 'libpanel-1 >= 1.10.4' 'poppler-glib >= 0.18'; do
             pkg-config --exists "$dep" || { echo "Missing $dep"; exit 1; }
           done
-          rustup run 1.92.0 cargo fetch --locked --target "$RUST_TARGET"
+          rustup run 1.92.0 cargo fetch --locked
           rustup run 1.92.0 cargo build --release --locked --offline --target "$RUST_TARGET" --features poppler-preview
           python - "target/$RUST_TARGET/release/ovenbird.exe" "$BUILD_ARCH" <<'PY'
           import struct, sys
