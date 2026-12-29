@@ -151,7 +151,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          $sample = Join-Path $env:RUNNER_TEMP 'Ovenbird example.tex'
+          $project = Join-Path $env:RUNNER_TEMP 'OvenbirdExample'
+          New-Item -ItemType Directory -Force $project | Out-Null
+          $sample = Join-Path $project 'main.tex'
           @'
           \documentclass{article}
           \usepackage{amsmath}
@@ -167,7 +169,7 @@ jobs:
           \end{equation}
           \end{document}
           '@ | Set-Content -Encoding utf8 $sample
-          $process = Start-Process -FilePath (Resolve-Path dist/Ovenbird/ovenbird.exe) -ArgumentList ('"{0}"' -f $sample) -PassThru
+          $process = Start-Process -FilePath (Resolve-Path dist/Ovenbird/ovenbird.exe) -ArgumentList ('"{0}"' -f $sample) -WorkingDirectory $project -PassThru
           Start-Sleep -Seconds 15
           if ($process.HasExited) { throw "Ovenbird exited with $($process.ExitCode)" }
           try {
@@ -273,7 +275,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $sample = Join-Path $env:RUNNER_TEMP 'Ovenbird example.tex'
+          $project = Join-Path $env:RUNNER_TEMP 'OvenbirdExample'
+          New-Item -ItemType Directory -Force $project | Out-Null
+          $sample = Join-Path $project 'main.tex'
           @'
           \documentclass{article}
           \usepackage{amsmath}
@@ -292,7 +296,7 @@ jobs:
           $env:GSK_RENDERER = 'cairo'
           $exe = Get-ChildItem app -Recurse -Filter ovenbird.exe | Select-Object -First 1
           if (!$exe) { throw 'Ovenbird executable not found' }
-          $process = Start-Process $exe.FullName -ArgumentList ('"{0}"' -f $sample) -PassThru
+          $process = Start-Process $exe.FullName -ArgumentList ('"{0}"' -f $sample) -WorkingDirectory $project -PassThru
           try {
             Start-Sleep -Seconds 15
             if ($process.HasExited) { throw 'Ovenbird exited before capture' }
