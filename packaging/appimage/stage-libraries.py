@@ -14,7 +14,7 @@ executables.extend(Path(line) for line in Path(sys.argv[2]).read_text().splitlin
 executables.extend(Path(shutil.which(name) or name) for name in ("unzip", "bwrap"))
 excluded = re.compile(
     r"^(ld-linux.*|lib(c|m|pthread|dl|rt|util|resolv|anl)\.so\..*|"
-    r"libnss_.*|lib(GL.*|EGL.*|GLES.*|vulkan.*|drm.*|gbm)\.so\..*)$"
+    r"libnss_.*|lib(GL.*|EGL.*|GLES.*|drm.*|gbm)\.so\..*)$"
 )
 for executable in executables:
     output = subprocess.check_output(["ldd", str(executable)], text=True)
