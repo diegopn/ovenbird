@@ -2,9 +2,9 @@ name: AppImage packages
 
 on:
   push:
-    branches: [develop, main]
+    branches: [main]
   pull_request:
-    branches: [develop, main]
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   build:
+    if: github.ref != 'refs/heads/develop'
     outputs:
       release_source: ${{ steps.release_source.outputs.sha }}
     strategy:

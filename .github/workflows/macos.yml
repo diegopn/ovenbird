@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [develop, main]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   macos:
+    if: github.ref != 'refs/heads/develop'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
