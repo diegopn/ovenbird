@@ -120,7 +120,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth dbus-x11 \
-            libgl1 libegl1 libfontconfig1 ca-certificates xdotool
+            libgl1 libegl1 libfontconfig1 ca-certificates xdotool imagemagick
       - uses: actions/download-artifact@v8
         with:
           name: ovenbird-appimage-${{ matrix.arch }}
@@ -138,9 +138,16 @@ jobs:
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true; cat smoke.log' EXIT
           for attempt in $(seq 1 30); do
-            if xdotool search --onlyvisible --name Ovenbird >/dev/null 2>&1; then
-              echo "Ovenbird window is visible"
-              exit 0
+            if window=$(xdotool search --onlyvisible --name Ovenbird 2>/dev/null | head -n 1) && [ -n "$window" ]; then
+              sleep 2
+              if import -window "$window" smoke.png 2>/dev/null; then
+                colors=$(identify -format '%k' smoke.png)
+                echo "Window colors: $colors"
+                if [ "$colors" -gt 10 ]; then
+                  echo "Ovenbird window is visible and contains rendered content"
+                  exit 0
+                fi
+              fi
             fi
             if ! kill -0 "$app_pid" 2>/dev/null; then
               echo "Ovenbird exited before showing a window"
