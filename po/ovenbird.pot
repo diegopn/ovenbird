@@ -153,7 +153,11 @@ msgstr ""
 msgid "URL"
 msgstr ""
 
-#: src/references/bibtex/schema.rs:44
+#: src/ui/editor.rs
+msgid "Abstract"
+msgstr ""
+
+#: src/references/bibtex/schema.rs:44 src/ui/editor.rs
 msgid "Keywords"
 msgstr ""
 
@@ -1838,4 +1842,8 @@ msgstr ""
 
 #: src/references/library.rs:205 src/references/library.rs:243
 msgid "The BibTeX marker “others” cannot be used as an author name."
+msgstr ""
+
+#: src/ui/editor/visual_element.rs
+msgid "Enter one complete citation or math expression."
 msgstr ""

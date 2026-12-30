@@ -1,6 +1,57 @@
 use super::*;
 
 impl LatexEditor {
+    /// Refresh citation previews without changing the source or its history.
+    pub fn set_citation_labels(&self, labels: HashMap<String, String>) {
+        if self.runtime.borrow().citation_labels == labels {
+            return;
+        }
+        self.runtime.borrow_mut().citation_labels = labels;
+        if self.mode() != EditorMode::Visual {
+            return;
+        }
+        let source = self.text();
+        let previous = self.runtime.borrow().visual_document.clone();
+        let insert = self
+            .visual_buffer
+            .iter_at_mark(&self.visual_buffer.get_insert())
+            .offset()
+            .max(0) as usize;
+        let bound = self
+            .visual_buffer
+            .iter_at_mark(&self.visual_buffer.selection_bound())
+            .offset()
+            .max(0) as usize;
+        let positions = previous.as_ref().map(|projection| {
+            (
+                projection.source_offset_at(insert),
+                projection.source_offset_at(bound),
+            )
+        });
+        self.runtime.borrow_mut().synchronizing = true;
+        let projection = render_visual(
+            &source,
+            &self.visual_buffer,
+            &self.visual_view,
+            &self.tags,
+            &self.runtime,
+        );
+        if let (Some(projection), Some((Some(insert), Some(bound)))) = (&projection, positions) {
+            let insert = projection.visible_offset_at(insert).unwrap_or(0);
+            let bound = projection.visible_offset_at(bound).unwrap_or(0);
+            self.visual_buffer.select_range(
+                &self.visual_buffer.iter_at_offset(insert as i32),
+                &self.visual_buffer.iter_at_offset(bound as i32),
+            );
+        }
+        let mut runtime = self.runtime.borrow_mut();
+        runtime.visual_document = projection;
+        runtime.visual_refresh_pending = false;
+        runtime.visual_cursor_after_edit = None;
+        runtime.visual_entry_cursor = None;
+        runtime.synchronizing = false;
+    }
+
     pub fn text(&self) -> String {
         buffer_text(&self.source_buffer)
     }
@@ -63,14 +114,22 @@ impl LatexEditor {
             runtime.synchronizing = true;
             runtime.saved_text = text.to_owned();
             runtime.dirty = false;
-            runtime.visual_edited = false;
-            runtime.source_cursor_before_visual = None;
-            runtime.visual_cursor_before_visual = None;
+            runtime.visual_entry_cursor = None;
+            runtime.visual_refresh_pending = false;
+            runtime.visual_cursor_after_edit = None;
+            runtime.pending_visual_edit = None;
             runtime.mode = EditorMode::Code;
         }
         self.stack.set_visible_child_name("code");
         self.source_buffer.set_text(text);
-        render_visual(text, &self.visual_buffer, &self.visual_view, &self.tags);
+        let projection = render_visual(
+            text,
+            &self.visual_buffer,
+            &self.visual_view,
+            &self.tags,
+            &self.runtime,
+        );
+        self.runtime.borrow_mut().visual_document = projection;
         self.source_buffer
             .place_cursor(&self.source_buffer.start_iter());
         self.visual_buffer
@@ -116,97 +175,66 @@ impl LatexEditor {
             return;
         }
         if mode == EditorMode::Visual {
-            {
-                let mut runtime = self.runtime.borrow_mut();
-                runtime.source_cursor_before_visual = None;
-                runtime.visual_cursor_before_visual = None;
-                runtime.visual_edited = false;
-            }
-            let source_offset = self
+            let source = self.text();
+            let insert = self
                 .source_buffer
                 .iter_at_mark(&self.source_buffer.get_insert())
                 .offset();
-            let source = self.text();
+            let bound = self
+                .source_buffer
+                .iter_at_mark(&self.source_buffer.selection_bound())
+                .offset();
             self.runtime.borrow_mut().synchronizing = true;
-            render_visual(&source, &self.visual_buffer, &self.visual_view, &self.tags);
-            self.runtime.borrow_mut().synchronizing = false;
-            let document = latex::split_document(&source);
-            if document.valid {
-                let body_start = character_count(&document.preamble);
-                let body_offset = (source_offset as usize)
-                    .saturating_sub(body_start)
-                    .min(character_count(&document.body));
-                let body_prefix = document.body.chars().take(body_offset).collect::<String>();
-                let visual_offset =
-                    character_count(&tokens_text(&latex::parse_visual_body(&body_prefix)));
-                self.visual_buffer
-                    .place_cursor(&self.visual_buffer.iter_at_offset(visual_offset as i32));
-                let visual_cursor = self
-                    .visual_buffer
-                    .iter_at_mark(&self.visual_buffer.get_insert());
-                let mut runtime = self.runtime.borrow_mut();
-                runtime.source_cursor_before_visual = Some(source_offset);
-                runtime.visual_cursor_before_visual =
-                    Some((visual_cursor.line(), visual_cursor.line_offset()));
-                runtime.visual_edited = false;
-            }
-        } else {
-            let (visual_edited, source_anchor, visual_anchor) = {
-                let runtime = self.runtime.borrow();
-                (
-                    runtime.visual_edited,
-                    runtime.source_cursor_before_visual,
-                    runtime.visual_cursor_before_visual,
-                )
-            };
-            if visual_edited {
-                let source = self.text();
-                let document = latex::split_document(&source);
-                if document.valid {
-                    let tokens = tokens_from_visual(&self.visual_buffer, &self.tags);
-                    let visual_offset = self
-                        .visual_buffer
-                        .iter_at_mark(&self.visual_buffer.get_insert())
-                        .offset()
-                        .max(0) as usize;
-                    let prefix = latex::serialize_visual_tokens(&tokens_before_offset(
-                        &tokens,
-                        visual_offset,
-                    ));
-                    let source_offset =
-                        character_count(&document.preamble) + character_count(&prefix);
-                    self.source_buffer.place_cursor(
-                        &self
-                            .source_buffer
-                            .iter_at_offset(source_offset.min(character_count(&source)) as i32),
-                    );
-                }
-            } else if let (Some(source_offset), Some((visual_line, visual_column))) =
-                (source_anchor, visual_anchor)
-            {
-                let source_cursor = self.source_buffer.iter_at_offset(source_offset);
-                let visual_cursor = self
-                    .visual_buffer
-                    .iter_at_mark(&self.visual_buffer.get_insert());
-                let target_line =
-                    (source_cursor.line() + visual_cursor.line() - visual_line).max(0);
-                let target_column = (source_cursor.line_offset() + visual_cursor.line_offset()
-                    - visual_column)
-                    .max(0);
-                let mut target = self
-                    .source_buffer
-                    .iter_at_line(target_line)
-                    .unwrap_or_else(|| self.source_buffer.end_iter());
-                let mut line_end = target;
-                line_end.forward_to_line_end();
-                let target_column = target_column.min(line_end.offset() - target.offset());
-                target.forward_chars(target_column);
-                self.source_buffer.place_cursor(&target);
+            let projection = render_visual(
+                &source,
+                &self.visual_buffer,
+                &self.visual_view,
+                &self.tags,
+                &self.runtime,
+            );
+            if let Some(ref projection) = projection {
+                let insert = visual_offset_for_source(&source, projection, insert.max(0) as usize);
+                let bound = visual_offset_for_source(&source, projection, bound.max(0) as usize);
+                self.visual_buffer.select_range(
+                    &self.visual_buffer.iter_at_offset(insert as i32),
+                    &self.visual_buffer.iter_at_offset(bound as i32),
+                );
+                self.runtime.borrow_mut().visual_entry_cursor = Some((insert, bound));
             }
             let mut runtime = self.runtime.borrow_mut();
-            runtime.source_cursor_before_visual = None;
-            runtime.visual_cursor_before_visual = None;
-            runtime.visual_edited = false;
+            runtime.visual_document = projection;
+            runtime.visual_refresh_pending = false;
+            runtime.visual_cursor_after_edit = None;
+            runtime.synchronizing = false;
+        } else {
+            let insert = self
+                .visual_buffer
+                .iter_at_mark(&self.visual_buffer.get_insert())
+                .offset()
+                .max(0) as usize;
+            let bound = self
+                .visual_buffer
+                .iter_at_mark(&self.visual_buffer.selection_bound())
+                .offset()
+                .max(0) as usize;
+            let source = self.text();
+            let mut runtime = self.runtime.borrow_mut();
+            if runtime.visual_entry_cursor != Some((insert, bound)) {
+                if let Some(ref projection) = runtime.visual_document {
+                    let display = buffer_text(&self.visual_buffer);
+                    let insert = projected_offset(&display, projection.text(), insert);
+                    let bound = projected_offset(&display, projection.text(), bound);
+                    let insert = source_offset_for_visual(&source, projection, insert);
+                    let bound = source_offset_for_visual(&source, projection, bound);
+                    self.source_buffer.select_range(
+                        &self.source_buffer.iter_at_offset(insert as i32),
+                        &self.source_buffer.iter_at_offset(bound as i32),
+                    );
+                }
+            }
+            runtime.visual_entry_cursor = None;
+            runtime.visual_refresh_pending = false;
+            runtime.visual_cursor_after_edit = None;
         }
         self.runtime.borrow_mut().mode = mode;
         self.stack.set_visible_child_name(match mode {

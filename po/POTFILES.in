@@ -21,6 +21,7 @@ src/ui/editor/history_helpers.rs
 src/ui/editor/search.rs
 src/ui/editor/utilities.rs
 src/ui/editor/visual.rs
+src/ui/editor/visual_element.rs
 src/history.rs
 src/i18n.rs
 src/latex/mod.rs

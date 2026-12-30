@@ -18,6 +18,7 @@ pub(in crate::app::window) fn load_library_async(state: &Rc<State>) {
         Ok(library) => {
             state.library_ui.library_loading.set(false);
             *state.library.borrow_mut() = library;
+            refresh_visual_citation_labels(&state);
             state.library_ui.library_ready.set(true);
             refresh_library(&state);
             refresh_tags(&state);
@@ -61,6 +62,7 @@ pub(in crate::app::window) fn persist_library_async(
         match result {
             Ok(()) => {
                 *state.library.borrow_mut() = updated;
+                refresh_visual_citation_labels(&state);
                 refresh_library(&state);
                 refresh_tags(&state);
                 refresh_authors(&state);

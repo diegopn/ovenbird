@@ -241,6 +241,62 @@ struct ProjectTreeNode {
     children: Option<gio::ListStore>,
 }
 
+fn citation_preview(entry: &BibEntry) -> Option<String> {
+    let names = bibtex::split_bibtex_names(entry.get("author"));
+    let family = |name: &str| {
+        let name = name.trim();
+        let family = if name.starts_with('{') && name.ends_with('}') {
+            name.trim_matches(['{', '}'])
+        } else if let Some((family, _)) = name.split_once(',') {
+            family.trim()
+        } else {
+            let words = name.split_whitespace().collect::<Vec<_>>();
+            let mut start = words.len().checked_sub(1)?;
+            while start > 0
+                && words[start - 1]
+                    .chars()
+                    .next()
+                    .is_some_and(char::is_lowercase)
+            {
+                start -= 1;
+            }
+            return Some(bibtex::display_bibtex_text(&words[start..].join(" ")));
+        };
+        Some(bibtex::display_bibtex_text(family))
+    };
+    let first = family(names.first()?)?;
+    if first.trim().is_empty() {
+        return None;
+    }
+    let authors = match names.len() {
+        1 => first,
+        2 => format!("{first} & {}", family(&names[1])?),
+        _ => format!("{first} et al."),
+    };
+    let year = entry.get("year").trim();
+    let year = if year.is_empty() {
+        entry
+            .get("date")
+            .split(|ch: char| !ch.is_ascii_digit())
+            .find(|part| part.len() == 4)?
+    } else {
+        year
+    };
+    Some(format!("{authors}, {}", bibtex::display_bibtex_text(year)))
+}
+
+fn refresh_visual_citation_labels(state: &State) {
+    let labels = state
+        .library
+        .borrow()
+        .bibliography
+        .entries
+        .iter()
+        .filter_map(|entry| Some((entry.key.clone(), citation_preview(entry)?)))
+        .collect();
+    state.editor.set_citation_labels(labels);
+}
+
 impl OvenbirdWindow {
     pub fn new(application: &adw::Application) -> Self {
         let window = adw::ApplicationWindow::builder()

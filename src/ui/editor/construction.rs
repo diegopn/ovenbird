@@ -47,13 +47,24 @@ impl LatexEditor {
         let visual_buffer = TextBuffer::new(None);
         let visual_view = TextView::with_buffer(&visual_buffer);
         visual_view.set_wrap_mode(gtk::WrapMode::WordChar);
-        visual_view.set_left_margin(32);
-        visual_view.set_right_margin(32);
-        visual_view.set_top_margin(28);
-        visual_view.set_bottom_margin(28);
+        visual_view.set_left_margin(24);
+        visual_view.set_right_margin(24);
+        visual_view.set_top_margin(20);
+        visual_view.set_bottom_margin(20);
+        visual_view.set_pixels_inside_wrap(2);
+        visual_view.set_pixels_below_lines(3);
         visual_view.set_accepts_tab(false);
         visual_view.add_css_class("visual-document");
         let tags = Rc::new(create_tags(&visual_buffer));
+        update_visual_colors(&tags, style_manager.is_dark());
+        {
+            let tags = Rc::downgrade(&tags);
+            style_manager.connect_dark_notify(move |manager| {
+                if let Some(tags) = tags.upgrade() {
+                    update_visual_colors(&tags, manager.is_dark());
+                }
+            });
+        }
 
         let source_scroll = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
@@ -116,9 +127,12 @@ impl LatexEditor {
             saved_text: String::new(),
             dirty: false,
             synchronizing: false,
-            visual_edited: false,
-            source_cursor_before_visual: None,
-            visual_cursor_before_visual: None,
+            visual_document: None,
+            citation_labels: HashMap::new(),
+            pending_visual_edit: None,
+            visual_refresh_pending: false,
+            visual_cursor_after_edit: None,
+            visual_entry_cursor: None,
             mode: EditorMode::Code,
             history: EditorHistory::new(empty),
         }));
@@ -147,10 +161,14 @@ impl LatexEditor {
                 let mode = runtime.borrow().mode;
                 if mode == EditorMode::Visual {
                     runtime.borrow_mut().synchronizing = true;
-                    render_visual(&text, &visual_buffer, &visual_view, &tags);
-                    runtime.borrow_mut().synchronizing = false;
+                    let projection =
+                        render_visual(&text, &visual_buffer, &visual_view, &tags, &runtime);
+                    let mut state = runtime.borrow_mut();
+                    state.visual_document = projection;
+                    state.visual_refresh_pending = false;
+                    state.visual_cursor_after_edit = None;
+                    state.synchronizing = false;
                 }
-                runtime.borrow_mut().visual_edited = false;
                 update_dirty(&runtime, &text, &dirty_callback);
                 record_history_with_text(
                     &runtime,
@@ -182,10 +200,11 @@ impl LatexEditor {
                 }
             });
         }
-        {
+        let finish_visual_input = {
             let runtime = runtime.clone();
             let source_buffer = source_buffer.clone();
             let visual_buffer = visual_buffer.clone();
+            let visual_view = visual_view.clone();
             let tags = tags.clone();
             let source_view_weak = source_view.downgrade();
             let diagnostics_list_weak = diagnostics_list.downgrade();
@@ -195,38 +214,24 @@ impl LatexEditor {
             let diagnostics_timer = diagnostics_timer.clone();
             let dirty_callback = dirty_callback.clone();
             let history_callback = history_callback.clone();
-            visual_buffer.clone().connect_changed(move |buffer| {
-                if runtime.borrow().synchronizing {
-                    return;
-                }
-                let source = buffer_text(&source_buffer);
-                let document = latex::split_document(&source);
-                if !document.valid {
-                    return;
-                }
-                let tokens = tokens_from_visual(buffer, &tags);
-                let offset = buffer.iter_at_mark(&buffer.get_insert()).offset().max(0) as usize;
-                let body = latex::serialize_visual_tokens(&tokens);
-                let prefix = latex::serialize_visual_tokens(&tokens_before_offset(&tokens, offset));
-                let updated = format!("{}{}{}", document.preamble, body, document.ending);
-                runtime.borrow_mut().synchronizing = true;
-                source_buffer.set_text(&updated);
-                let source_offset = character_count(&document.preamble) + character_count(&prefix);
-                source_buffer.place_cursor(
-                    &source_buffer
-                        .iter_at_offset(source_offset.min(character_count(&updated)) as i32),
-                );
-                runtime.borrow_mut().synchronizing = false;
-                runtime.borrow_mut().visual_edited = true;
-                update_dirty(&runtime, &updated, &dirty_callback);
-                record_history_with_text(
+            Rc::new(move |edit: VisualEdit| {
+                let cursor = commit_visual_edit(&edit, &runtime, &source_buffer);
+                update_dirty(&runtime, &edit.source, &dirty_callback);
+                record_visual_history(
                     &runtime,
                     &source_buffer,
-                    &visual_buffer,
-                    &updated,
+                    &edit.source,
+                    cursor,
                     "typing:visual",
                 );
                 notify_history(&runtime, &history_callback);
+                queue_visual_refresh(
+                    &runtime,
+                    &source_buffer,
+                    &visual_buffer,
+                    &visual_view,
+                    &tags,
+                );
                 if let (Some(view), Some(list), Some(revealer), Some(heading), Some(error_tag)) = (
                     source_view_weak.upgrade(),
                     diagnostics_list_weak.upgrade(),
@@ -243,6 +248,92 @@ impl LatexEditor {
                         &diagnostics_timer,
                         &runtime,
                     );
+                }
+            })
+        };
+        install_visual_element_popover(
+            &visual_view,
+            &source_buffer,
+            &runtime,
+            finish_visual_input.clone(),
+        );
+        {
+            let runtime = runtime.clone();
+            let source_buffer = source_buffer.clone();
+            visual_buffer.connect_insert_text(move |buffer, location, text| {
+                if runtime.borrow().synchronizing {
+                    return;
+                }
+                let offset = location.offset().max(0) as usize;
+                let edit = prepare_visual_edit(
+                    &runtime.borrow(),
+                    &buffer_text(&source_buffer),
+                    &buffer_text(buffer),
+                    offset..offset,
+                    text,
+                    false,
+                );
+                if let Some(edit) = edit {
+                    runtime.borrow_mut().pending_visual_edit = Some(edit);
+                } else {
+                    buffer.stop_signal_emission_by_name("insert-text");
+                }
+            });
+        }
+        {
+            let runtime = runtime.clone();
+            let source_buffer = source_buffer.clone();
+            let finish_visual_input = finish_visual_input.clone();
+            visual_buffer.connect_delete_range(move |buffer, start, end| {
+                if runtime.borrow().synchronizing {
+                    return;
+                }
+                let range = start.offset().max(0) as usize..end.offset().max(0) as usize;
+                let display = buffer_text(buffer);
+                let projection = runtime.borrow().visual_document.clone();
+                if let Some(projection) = projection {
+                    let mapped = projected_offset(&display, projection.text(), range.start)
+                        ..projected_offset(&display, projection.text(), range.end);
+                    let expanded = expand_atomic_range(projection.spans(), mapped.clone());
+                    if expanded != mapped {
+                        buffer.stop_signal_emission_by_name("delete-range");
+                        let edit = prepare_projected_edit(
+                            &runtime.borrow(),
+                            &buffer_text(&source_buffer),
+                            expanded,
+                            "",
+                            false,
+                        );
+                        if let Some(edit) = edit {
+                            finish_visual_input(edit);
+                        }
+                        return;
+                    }
+                }
+                let edit = prepare_visual_edit(
+                    &runtime.borrow(),
+                    &buffer_text(&source_buffer),
+                    &display,
+                    range,
+                    "",
+                    false,
+                );
+                if let Some(edit) = edit {
+                    runtime.borrow_mut().pending_visual_edit = Some(edit);
+                } else {
+                    buffer.stop_signal_emission_by_name("delete-range");
+                }
+            });
+        }
+        {
+            let runtime = runtime.clone();
+            visual_buffer.connect_changed(move |_| {
+                if runtime.borrow().synchronizing {
+                    return;
+                }
+                let edit = runtime.borrow_mut().pending_visual_edit.take();
+                if let Some(edit) = edit {
+                    finish_visual_input(edit);
                 }
             });
         }

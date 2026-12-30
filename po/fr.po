@@ -148,7 +148,11 @@ msgstr "DOI"
 msgid "URL"
 msgstr "URL"
 
-#: src/references/bibtex/schema.rs:44
+#: src/ui/editor.rs
+msgid "Abstract"
+msgstr "Résumé"
+
+#: src/references/bibtex/schema.rs:44 src/ui/editor.rs
 msgid "Keywords"
 msgstr "Mots-clés"
 
@@ -1841,3 +1845,7 @@ msgstr "Votre bibliothèque commence ici : ajoutez une référence ou importez u
 #: src/references/library.rs:205 src/references/library.rs:243
 msgid "The BibTeX marker “others” cannot be used as an author name."
 msgstr "Le marqueur BibTeX « others » ne peut pas être utilisé comme nom d’auteur."
+
+#: src/ui/editor/visual_element.rs
+msgid "Enter one complete citation or math expression."
+msgstr "Saisissez une citation ou une expression mathématique complète."
