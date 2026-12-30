@@ -23,8 +23,6 @@ meson test -C build --print-errorlogs
 
 GitHub Actions runs the same quality checks on pushes and pull requests. Meson is the integration build and runs Cargo offline with the repository's dependency cache.
 
-For a local Flatpak build, use the GNOME SDK and Rust extension described in the [README build instructions](README.md#building-from-source-on-linux). Keep native and Flatpak build directories separate.
-
 ## Security checks
 
 The `Ovenbird checks` workflow runs build, test, and security checks on every

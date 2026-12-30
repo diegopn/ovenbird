@@ -1,3 +1,4 @@
+%{!?ovenbird_repository:%global ovenbird_repository 0}
 Name: ovenbird
 Version: %{ovenbird_version}
 Release: 1%{?dist}
@@ -53,6 +54,10 @@ and Italian.
 %install
 %meson_install
 %find_lang ovenbird
+%if %{ovenbird_repository}
+install -Dm644 packaging/linux-repository/ovenbird.asc %{buildroot}/etc/pki/rpm-gpg/RPM-GPG-KEY-ovenbird
+install -Dm644 packaging/linux-repository/ovenbird.repo %{buildroot}/etc/yum.repos.d/ovenbird.repo
+%endif
 
 %files -f ovenbird.lang
 %{_bindir}/ovenbird
@@ -62,3 +67,7 @@ and Italian.
 %{_datadir}/icons/hicolor/scalable/actions/*
 %{_datadir}/io.github.diegopn.ovenbird/
 %license %{_datadir}/licenses/io.github.diegopn.ovenbird/
+%if %{ovenbird_repository}
+%config(noreplace) /etc/yum.repos.d/ovenbird.repo
+/etc/pki/rpm-gpg/RPM-GPG-KEY-ovenbird
+%endif

@@ -20,7 +20,7 @@ class ManifestTests(unittest.TestCase):
         ns = {"p": "http://schemas.microsoft.com/appx/manifest/foundation/windows10"}
         identity = root.find("p:Identity", ns)
         self.assertEqual(identity.attrib["Publisher"], "CN=Example & Company")
-        self.assertEqual(identity.attrib["Version"], "0.7.0.0")
+        self.assertEqual(identity.attrib["Version"], "1.7.0.0")
         self.assertEqual(identity.attrib["ProcessorArchitecture"], "x64")
         self.assertEqual(root.find("p:Properties/p:PublisherDisplayName", ns).text, 'A "B"')
 

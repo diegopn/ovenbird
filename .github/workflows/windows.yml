@@ -2,9 +2,18 @@ name: Windows packages
 
 on:
   push:
-    branches: [develop, main]
+    branches: [develop]
   pull_request:
     branches: [develop, main]
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      store_ready:
+        required: false
+        default: 'false'
+        type: string
   workflow_dispatch:
     inputs:
       screenshot_run:
@@ -67,6 +76,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Stamp release version
+        if: inputs.version != ''
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python packaging/release/stamp.py $env:RELEASE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install Rust
         shell: pwsh
         run: |
@@ -182,10 +199,10 @@ jobs:
       - name: Prepare MSIX package
         id: msix_stage
         env:
-          STORE_IDENTITY: ${{ inputs.store_identity }}
-          STORE_PUBLISHER: ${{ inputs.store_publisher }}
-          STORE_PUBLISHER_DISPLAY: ${{ inputs.store_publisher_display }}
-          STORE_DISPLAY_NAME: ${{ inputs.store_display_name }}
+          STORE_IDENTITY: ${{ inputs.store_ready == 'true' && vars.MSSTORE_PACKAGE_IDENTITY || inputs.store_identity }}
+          STORE_PUBLISHER: ${{ inputs.store_ready == 'true' && vars.MSSTORE_PUBLISHER || inputs.store_publisher }}
+          STORE_PUBLISHER_DISPLAY: ${{ inputs.store_ready == 'true' && vars.MSSTORE_PUBLISHER_DISPLAY || inputs.store_publisher_display }}
+          STORE_DISPLAY_NAME: ${{ inputs.version && 'Ovenbird' || inputs.store_display_name }}
         run: |
           set -euo pipefail
           if [[ -z "$STORE_IDENTITY" && -z "$STORE_PUBLISHER" && -z "$STORE_PUBLISHER_DISPLAY" ]]; then

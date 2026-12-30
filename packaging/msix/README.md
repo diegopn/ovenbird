@@ -2,6 +2,9 @@
 
 O workflow [Windows packages](../../.github/workflows/windows.yml) prepara pacotes MSIX x64 e ARM64 a partir do mesmo aplicativo usado nos instaladores Windows. O pacote para a Store é gerado sem assinatura. A Microsoft assina o MSIX depois da certificação.
 
+Após o cadastro inicial, [Publish Ovenbird](../release/README.md) reúne as
+arquiteturas e envia a atualização ao Partner Center a cada push na `main`.
+
 ## Cadastro e identidade
 
 1. Entre em https://storedeveloper.microsoft.com/ com a conta Microsoft responsável pela publicação. Escolha o tipo de conta adequado e conclua a verificação solicitada.
@@ -10,7 +13,8 @@ O workflow [Windows packages](../../.github/workflows/windows.yml) prepara pacot
 4. Baixe os artefatos §ovenbird-msix-store-x86_64§ e §ovenbird-msix-store-arm64§. Execuções sem identidade geram apenas pacotes de teste, identificados como §test§.
 5. Envie os MSIX na seção Packages do envio no Partner Center. Confira se as identidades e versões correspondem à página Product identity.
 
-O workflow precisa estar disponível na branch usada para executá-lo. Os arquivos devem ser enviados ao repositório e o build deve concluir antes de usar os artefatos. Nenhum envio à Store ocorre automaticamente.
+O fluxo manual permite preparar a primeira publicação no portal. As atualizações
+posteriores usam as credenciais e variáveis descritas em [Publicação pela main](../release/README.md).
 
 ## Antes do envio
 
@@ -30,7 +34,8 @@ Os testes do gerador não exigem Windows.
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s packaging/msix/tests -v
 ~~~
 
-O empacotamento usa MakeAppx do Windows SDK no runner Windows. O arquivo §AppxManifest.xml§ recebe a versão de §Cargo.toml§, com o quarto componente igual a zero.
+O empacotamento usa MakeAppx do Windows SDK no runner Windows. O manifesto
+recebe o major de `Cargo.toml` acrescido de um. O quarto componente fica em zero.
 
 ## Referências
 

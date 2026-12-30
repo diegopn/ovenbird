@@ -37,14 +37,7 @@ jobs:
               ([.assets[].name | select(test("^ovenbird_.*_arm64(-[0-9a-f]+)?\\.deb$"))] | length == 1)
             ' > /dev/null
       - name: Notify FlatPark
-        id: notify
-        continue-on-error: true
         uses: flatpark/publish-action@b67fca1b80b095541bc011967e0a35292bed14d8 # v1
         with:
           app-id: io.github.diegopn.ovenbird
           tag: ${{ inputs.tag }}
-      - name: Report notification failure
-        if: steps.notify.outcome == 'failure'
-        run: |
-          echo "::warning::FlatPark notification failed. The GitHub release remains published. Retry this workflow on main."
-          echo "FlatPark notification failed. Retry the workflow on main with the published tag." >> "$GITHUB_STEP_SUMMARY"

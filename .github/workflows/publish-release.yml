@@ -1,36 +1,258 @@
-name: Publish verified release assets
+name: Publish Ovenbird
 
 on:
   push:
     branches: [main]
-    paths: [.github/release-publication.json]
-  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pull-requests: read
+  security-events: write
   actions: read
 
 jobs:
-  publish:
+  plan:
+    runs-on: ubuntu-24.04
     outputs:
-      tag: ${{ steps.publish.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      store_version: ${{ steps.plan.outputs.store_version }}
+      repository_key: ${{ steps.plan.outputs.repository_key }}
+      store_ready: ${{ steps.plan.outputs.store_ready }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check publishing configuration and set versions
+        id: plan
+        env:
+          SIGNING_KEY: ${{ secrets.LINUX_REPOSITORY_SIGNING_KEY }}
+          STORE_TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
+          STORE_CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          STORE_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          STORE_SELLER: ${{ secrets.SELLER_ID }}
+          STORE_PRODUCT: ${{ vars.MSSTORE_PRODUCT_ID }}
+          STORE_IDENTITY: ${{ vars.MSSTORE_PACKAGE_IDENTITY }}
+          STORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          STORE_DISPLAY: ${{ vars.MSSTORE_PUBLISHER_DISPLAY }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY" || { echo "::error::Missing LINUX_REPOSITORY_SIGNING_KEY"; exit 1; }
+          store_ready=true
+          for name in STORE_TENANT STORE_CLIENT STORE_SECRET STORE_SELLER \
+            STORE_PRODUCT STORE_IDENTITY STORE_PUBLISHER STORE_DISPLAY; do
+            if [ -z "${!name}" ]; then store_ready=false; fi
+          done
+          echo "store_ready=$store_ready" >> "$GITHUB_OUTPUT"
+          if [ "$store_ready" = false ]; then
+            echo "::warning::Microsoft Store configuration is incomplete; its publication is skipped."
+          fi
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          chmod 700 "$GNUPGHOME"
+          printf '%s' "$SIGNING_KEY" | gpg --batch --import
+          fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" {print $10; exit}')
+          test -n "$fingerprint"
+          printf 'Ovenbird signing check\n' > "$GNUPGHOME/check"
+          gpg --batch --pinentry-mode loopback --passphrase '' --local-user "$fingerprint" \
+            --detach-sign --output "$GNUPGHOME/check.sig" "$GNUPGHOME/check"
+          gpg --batch --verify "$GNUPGHOME/check.sig" "$GNUPGHOME/check"
+          key=$(gpg --batch --armor --export "$fingerprint" | base64 -w0)
+          test -n "$key"
+          echo "repository_key=$key" >> "$GITHUB_OUTPUT"
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import os, tomllib
+          with open("Cargo.toml", "rb") as file:
+              major, minor, _ = map(int, tomllib.load(file)["package"]["version"].split("."))
+          build = int(os.environ["GITHUB_RUN_NUMBER"])
+          if not (0 <= major < 65535 and 0 <= minor <= 65535 and 1 <= build <= 65535):
+              raise SystemExit("Version exceeds Store package limits")
+          print(f"version={major}.{minor}.{build}")
+          print(f"store_version={major + 1}.{minor}.{build}.0")
+          PYTHON
+
+  quality:
+    uses: ./.github/workflows/quality.yml
+
+  deb:
+    needs: plan
+    uses: ./.github/workflows/release-deb.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      repository_key: ${{ needs.plan.outputs.repository_key }}
+
+  rpm:
+    needs: plan
+    uses: ./.github/workflows/release-rpm.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      repository_key: ${{ needs.plan.outputs.repository_key }}
+
+  snap:
+    needs: plan
+    uses: ./.github/workflows/release-snap.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  windows:
+    needs: plan
+    uses: ./.github/workflows/windows.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      store_ready: ${{ needs.plan.outputs.store_ready }}
+
+  prepare:
+    needs: [plan, quality, deb, rpm, snap, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Publish verified packages and clean merged branches
-        id: publish
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ovenbird-*
+          path: incoming
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils dpkg-dev rpm createrepo-c gnupg
+      - name: Collect, sign and index packages
+        env:
+          SIGNING_KEY: ${{ secrets.LINUX_REPOSITORY_SIGNING_KEY }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          STORE_READY: ${{ needs.plan.outputs.store_ready }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          chmod 700 "$GNUPGHOME"
+          printf '%s' "$SIGNING_KEY" | gpg --batch --import
+          args=()
+          if [ "$STORE_READY" = true ]; then args+=(--require-store); fi
+          python3 packaging/release/assemble.py incoming release-assets "$VERSION" "${args[@]}"
+          mkdir public
+          bash packaging/release/repositories.sh release-assets public
+          cp public/ovenbird-signing-key.asc release-assets/
+          (cd release-assets && sha256sum -- * > ../SHA256SUMS.txt)
+          mv SHA256SUMS.txt release-assets/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ovenbird-release-assets
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  release:
+    needs: [plan, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ovenbird-release-assets
+          path: release-assets
+      - name: Publish release in merge order
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 .github/scripts/publish-release.py
-          python3 -c 'import json; print("tag=" + json.load(open(".github/release-publication.json"))["tag"])' >> "$GITHUB_OUTPUT"
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: bash packaging/release/publish.sh
 
-  notify-flatpark:
-    needs: publish
-    if: github.ref == 'refs/heads/main'
+  pages:
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check release is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+      - name: Publish Linux repositories
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+  snap-store:
+    needs: release
+    uses: ./.github/workflows/publish-snap-store.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets: inherit
+
+  flatpark:
+    needs: release
     uses: ./.github/workflows/publish-flatpark.yml
     with:
-      tag: ${{ needs.publish.outputs.tag }}
+      tag: ${{ needs.release.outputs.tag }}
+
+  microsoft-store:
+    needs: [plan, release]
+    if: needs.plan.outputs.store_ready == 'true'
+    runs-on: windows-2022
+    steps:
+      - name: Check release is still current
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+          if ($LASTEXITCODE -ne 0 -or $latest -ne $env:TAG) { throw 'Release is no longer current' }
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ovenbird-msix-store-*
+          merge-multiple: true
+          path: store-packages
+      - name: Bundle both architectures
+        shell: pwsh
+        env:
+          STORE_VERSION: ${{ needs.plan.outputs.store_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(Get-ChildItem store-packages -Filter *.msix)
+          if ($packages.Count -ne 2) { throw 'Expected two Store MSIX packages' }
+          $sdk = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $makeappx = Get-ChildItem $sdk -Filter makeappx.exe -Recurse -File |
+            Where-Object { $_.FullName -match '\\x64\\makeappx\.exe$' } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$makeappx) { throw 'MakeAppx not found' }
+          $bundle = Join-Path $env:RUNNER_TEMP 'Ovenbird.msixbundle'
+          & $makeappx.FullName bundle /d (Resolve-Path store-packages).Path /p $bundle /bv $env:STORE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = Join-Path $env:RUNNER_TEMP 'Ovenbird.zip'
+          Compress-Archive -Path $bundle -DestinationPath $zip
+          Move-Item $zip (Join-Path $env:RUNNER_TEMP 'Ovenbird.msixupload')
+      - name: Install Store CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+      - name: Submit to Microsoft Store
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
+          CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          SELLER: ${{ secrets.SELLER_ID }}
+          PRODUCT: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          msstore publish $env:RUNNER_TEMP --inputFile (Join-Path $env:RUNNER_TEMP 'Ovenbird.msixupload') --appId $env:PRODUCT --replacePackages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

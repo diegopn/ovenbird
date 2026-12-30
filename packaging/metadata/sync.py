@@ -229,23 +229,12 @@ def check_wiring(m):
     root = ET.parse(ROOT / META).getroot()
     if root.findtext("id") != m["app_id"]:
         raise ValueError("AppStream application ID differs from the product metadata")
-    manifests = list((ROOT / "flatpak").glob("io.github.diegopn.ovenbird*.json"))
-    if len(manifests) < 2:
-        raise ValueError("Expected both Flatpak manifests")
-    for manifest in manifests:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        modules = [v for v in data["modules"] if isinstance(v, dict) and v.get("name") == "ovenbird"]
-        if len(modules) != 1 or modules[0].get("buildsystem") != "meson":
-            raise ValueError("Flatpak must install the shared Meson metadata: " + str(manifest))
     checks = {
         "data/meson.build": ["io.github.diegopn.ovenbird.metainfo.xml", "io.github.diegopn.ovenbird.desktop"],
         "packaging/deb/build.sh": ["sync.py summary", "sync.py deb-description", "sync.py debian-section"],
-        "packaging/desktop/info.py": ["packaging/metadata/ovenbird.json", "CFBundleIconFile"],
         "packaging/desktop/bundle.py": ['metadata["icon"]'],
         "build.rs": [m["windows_icon"], "rustc-link-arg-bins", "packaging/desktop/version.rc"],
         ".github/workflows/windows.yml": ["metadata/icons.py ico", "/DICON=", "/DAPP_NAME="],
-        ".github/workflows/macos.yml": ["metadata/icons.py iconset", "iconutil -c icns"],
-        "packaging/appimage/build.sh": ["meson install", "io.github.diegopn.ovenbird.desktop"],
     }
     for path, needles in checks.items():
         text = (ROOT / path).read_text(encoding="utf-8")

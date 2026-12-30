@@ -18,8 +18,11 @@ def manifest(identity, publisher, publisher_display, display_name, version, arch
     if not all(value.strip() for value in (publisher, publisher_display, display_name)):
         raise ValueError("Store publisher and display names are required")
     parts = version.split(".")
-    if len(parts) != 3 or any(not part.isdigit() or int(part) > 65535 for part in parts):
+    if (len(parts) != 3 or any(not part.isdigit() or int(part) > 65535 for part in parts)
+            or int(parts[0]) >= 65535):
         raise ValueError("Cargo version must have three numeric MSIX components")
+    # The Store reserves major zero and the fourth component.
+    store_version = f"{int(parts[0]) + 1}.{parts[1]}.{parts[2]}.0"
     if architecture not in ("x64", "arm64"):
         raise ValueError("Unsupported MSIX architecture")
 
@@ -31,7 +34,7 @@ def manifest(identity, publisher, publisher_display, display_name, version, arch
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="{attr(identity)}" Publisher="{attr(publisher)}" Version="{version}.0" ProcessorArchitecture="{architecture}" />
+  <Identity Name="{attr(identity)}" Publisher="{attr(publisher)}" Version="{store_version}" ProcessorArchitecture="{architecture}" />
   <Properties>
     <DisplayName>{escape(display_name)}</DisplayName>
     <PublisherDisplayName>{escape(publisher_display)}</PublisherDisplayName>

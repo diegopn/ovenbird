@@ -10,7 +10,7 @@ A fonte de verdade é [ovenbird.json](ovenbird.json). Ela reúne nome, resumo, d
 4. Execute `python3 packaging/metadata/sync.py check` e `python3 -m unittest discover -s packaging/metadata/tests -v`.
 5. Revise e faça commit dos arquivos gerados junto com a fonte.
 
-O CI verifica a sincronização. Snap e RPM recebem seus campos próprios. DEB, Windows e macOS consultam a mesma fonte durante o empacotamento. Flatpak e AppImage usam o AppStream, o arquivo desktop e os ícones instalados pelo Meson. As diferenças de categoria entre plataformas usam os valores apropriados de cada uma.
+O CI verifica a sincronização. Snap e RPM recebem seus campos próprios. DEB e Windows consultam a mesma fonte durante o empacotamento. O Meson instala o AppStream, o arquivo desktop e os ícones. As diferenças de categoria entre plataformas usam os valores apropriados de cada uma.
 
 ## Catálogos externos
 
@@ -36,4 +36,4 @@ A categoria, as imagens e o banner do painel Snap Store são gerenciados no pró
 
 ## Ícones nativos
 
-Os arquivos PNG em `data/icons/` e o SVG em `data/` são verificados por checksum. O ícone Windows é incorporado ao executável e ao instalador. O empacotamento macOS gera o ícone do aplicativo usando `sips` e `iconutil`.
+Os arquivos PNG em `data/icons/` e o SVG em `data/` são verificados por checksum. O ícone Windows é incorporado ao executável e ao instalador.

@@ -31,7 +31,7 @@ Ovenbird keeps LaTeX projects as ordinary files while bringing editing, compilat
 | Write | Code and visual editing for `.tex`, with shared undo and redo. |
 | Organize | Project files and folders, plus tables, equations, images, links, notes, and citations. |
 | Cite | A local BibTeX library with search, tags, import, and export. |
-| Compile | `latexmk`, `pdflatex`, or Tectonic, with PDF and image previews. Flatpak development builds include Tectonic. |
+| Compile | `latexmk`, `pdflatex`, or Tectonic, with PDF and image previews. |
 | Start a document | Bundled ABNT, IEEE, ACM, Elsevier, and Springer Nature templates. |
 
 Visual mode supports a focused subset of LaTeX. Unknown commands and environments remain source text, so unsupported content is preserved.
@@ -126,7 +126,7 @@ Meson invokes Cargo with `Cargo.lock` and network access disabled. Build artifac
 
 ### Linux release packages
 
-GitHub Releases provide RPM, DEB, Snap and AppImage packages for x86_64 and aarch64.
+GitHub Releases provide RPM, DEB and Snap packages for x86_64 and aarch64.
 The RPM targets Fedora 44 and the DEB targets Ubuntu 26.04. Other distributions
 must meet the runtime library requirements described above. Download the package
 for your architecture from [Releases](https://github.com/diegopn/ovenbird/releases/latest).
@@ -137,11 +137,7 @@ Install a downloaded package with the corresponding command, substituting its fi
 sudo dnf install ./ovenbird.rpm
 sudo apt install ./ovenbird.deb
 sudo snap install --dangerous ./ovenbird.snap
-chmod +x ./Ovenbird.AppImage
-./Ovenbird.AppImage
 ```
-
-AppImages are built on Fedora 43 and require a compatible host glibc. They include GTK and the application libraries. Older distributions may not run them. AppImage execution may require FUSE; extraction is available with `--appimage-extract`.
 
 Snap packages use strict confinement. File access is available through desktop
 portals and the home interface. Removable media access may require
@@ -152,33 +148,17 @@ host LaTeX tools.
 
 DEB, RPM and Snap builds produce x86_64/amd64 and aarch64/arm64 packages on
 `develop` and `main`. Windows builds produce x86_64 and ARM64 installers and
-portable archives. AppImage and macOS builds are excluded from `develop`;
-their `main` builds remain enabled. Push and manual builds provide GitHub Actions
-artifacts. The release publication workflow collects verified packages from
-the same `main` commit.
+portable archives.
 
-### FlatPark updates
+Every push to `main` runs the release workflow. After the checks and builds pass,
+it publishes GitHub Releases, signed APT and RPM repositories, Snaps to stable,
+a FlatPark notification and a Microsoft Store submission. The DEB and RPM
+packages add the Ovenbird repository on installation. Older downloads without
+that configuration need a one-time reinstall.
 
-FlatPark packages the official Linux DEBs as a Flatpak. After the verified
-release assets are published, the release workflow notifies FlatPark for
-`io.github.diegopn.ovenbird`. FlatPark independently validates and publishes the
-update. If notification fails, run **Notify FlatPark of published release**
-on `main` with the published tag. The notification requires no FlatPark token.
-FlatPark also checks upstream releases on its own schedule.
-
-### Local Flatpak development
-
-Use `flatpak/io.github.diegopn.ovenbird.json` for local development builds. It uses the `.Devel` application ID. The older stable manifest remains available for local use. GitHub Releases no longer build Flatpak packages.
-
-```sh
-flatpak-builder --user --force-clean .flatpak-build flatpak/io.github.diegopn.ovenbird.json
-flatpak-builder --user --install --force-clean .flatpak-build flatpak/io.github.diegopn.ovenbird.json
-flatpak run io.github.diegopn.ovenbird.Devel
-```
-
-The local development manifest uses the `.Devel` application ID so GNOME Builder and Glycin can identify an uninstalled development build correctly. The application reads `FLATPAK_ID` at startup, so its `GApplication` ID follows the selected Flatpak manifest; a native launch keeps the stable ID. Both manifests use GNOME Platform/SDK 51 and the stable Rust SDK extension. Flatpak builds compile Tectonic from source and include local LaTeX resources for the bundled templates and common academic packages. The build uses the checked-in resource archive and does not need network access after sources are downloaded. The app does not request network access while running. A document that uses a package absent from this cache may fail to compile offline; Ovenbird will not try to download it. Creating a project from a bundled template does not require a network connection.
-
-In GNOME Builder, use `flatpak/io.github.diegopn.ovenbird.json` as the Flatpak manifest. If the build still reports `org.ovenbird.Ovenbird` or the stable ID `io.github.diegopn.ovenbird`, recreate the build configuration from the current manifest; Builder is using an old application ID.
+See [release automation](packaging/release/README.md) for the initial setup,
+versioning and recovery steps. Store review and system update preferences
+control when users receive updates.
 
 ## Data and documents
 
