@@ -16,6 +16,14 @@ on:
         type: string
   workflow_dispatch:
     inputs:
+      version:
+        description: Existing release version to package
+        required: false
+        type: string
+      source_ref:
+        description: Existing release tag, such as v0.8.5
+        required: false
+        type: string
       store_identity:
         description: Package identity name from Partner Center
         required: false
@@ -70,7 +78,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
+      - name: Check requested release tag
+        if: github.event_name == 'workflow_dispatch' && inputs.source_ref != ''
+        shell: pwsh
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$' -or
+              $env:SOURCE_REF -ne "v$env:RELEASE_VERSION") { throw 'Release tag and version must match' }
       - name: Stamp release version
         if: inputs.version != ''
         shell: pwsh

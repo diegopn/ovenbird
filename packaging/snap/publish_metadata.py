@@ -1,5 +1,6 @@
 """Update Snap Store screenshots with conflict checks."""
 
+import argparse
 import base64
 import hashlib
 import json
@@ -52,6 +53,30 @@ def authorization(encoded):
         raise ValueError("Invalid Snap Store credentials or missing pymacaroons") from None
 
 
+class AuthenticationRequired(ValueError):
+    pass
+
+
+def refresh_credentials(encoded):
+    try:
+        credentials = json.loads(base64.b64decode(encoded, validate=True))
+        discharge = credentials["v"]["d"]
+        req = urllib.request.Request(
+            "https://login.ubuntu.com/api/v2/tokens/refresh",
+            data=json.dumps({"discharge_macaroon": discharge}).encode(),
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=60) as response:
+            refreshed = json.load(response)["discharge_macaroon"]
+        if not isinstance(refreshed, str) or not refreshed:
+            raise ValueError()
+        credentials["v"]["d"] = refreshed
+        return base64.b64encode(json.dumps(credentials).encode()).decode()
+    except (ValueError, KeyError, TypeError, urllib.error.URLError, TimeoutError):
+        raise ValueError("Could not refresh Snap Store credentials") from None
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -66,6 +91,8 @@ def request(url, auth, data=None, content_type=None):
         with urllib.request.build_opener(NoRedirect).open(req, timeout=60) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
+        if error.code == 401:
+            raise AuthenticationRequired("Snap Store authentication expired") from None
         if error.code == 409:
             raise ValueError("Snap Store media conflict; review the listing before retrying") from None
         raise ValueError(f"Snap Store request failed (HTTP {error.code})") from None
@@ -140,9 +167,19 @@ def publish(root, auth, send=request):
     print("Snap Store screenshots match the shared listing.")
 
 
-if __name__ == "__main__":
+def publish_with_refresh(root, credentials):
     try:
-        publish(ROOT, authorization(os.environ.get("SNAPCRAFT_STORE_CREDENTIALS", "")))
+        publish(root, authorization(credentials))
+    except AuthenticationRequired:
+        publish(root, authorization(refresh_credentials(credentials)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT, help="Release source directory")
+    args = parser.parse_args()
+    try:
+        publish_with_refresh(args.root, os.environ.get("SNAPCRAFT_STORE_CREDENTIALS", ""))
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"Snap Store listing update stopped: {error}", file=sys.stderr)
         sys.exit(1)

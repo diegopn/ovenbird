@@ -14,6 +14,7 @@ jobs:
   plan:
     runs-on: ubuntu-24.04
     outputs:
+      publish: ${{ steps.plan.outputs.publish }}
       version: ${{ steps.plan.outputs.version }}
       store_version: ${{ steps.plan.outputs.store_version }}
       repository_key: ${{ steps.plan.outputs.repository_key }}
@@ -25,6 +26,7 @@ jobs:
       - name: Check publishing configuration and set versions
         id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
           SIGNING_KEY: ${{ secrets.LINUX_REPOSITORY_SIGNING_KEY }}
           SNAP_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
           FLATPARK_TOKEN: ${{ secrets.FLATPARK_CATALOG_TOKEN }}
@@ -37,6 +39,37 @@ jobs:
           STORE_DISPLAY: ${{ vars.MSSTORE_PUBLISHER_DISPLAY }}
         run: |
           set -euo pipefail
+          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import tomllib
+          with open("Cargo.toml", "rb") as file:
+              version = tomllib.load(file)["package"]["version"]
+          parts = version.split(".")
+          if len(parts) != 3 or not all(part.isdecimal() for part in parts):
+              raise SystemExit("Expected a three-part numeric version")
+          major, minor, patch = map(int, parts)
+          if not (major < 65535 and minor <= 65535 and patch <= 65535):
+              raise SystemExit("Version exceeds Store package limits")
+          print(f"version={version}")
+          print(f"store_version={major + 1}.{minor}.{patch}.0")
+          PYTHON
+          version=$(sed -n 's/^version=//p' "$GITHUB_OUTPUT" | tail -1)
+          error="$RUNNER_TEMP/ovenbird-latest-error"
+          if latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2> "$error"); then
+            [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid latest release"; exit 1; }
+            if [ "$latest" = "v$version" ]; then
+              echo "::notice::Version $version is already published. No new release will be created."
+              echo 'publish=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$(printf '%s\n%s\n' "v$version" "$latest" | sort -V | tail -1)" != "v$version" ]; then
+              echo "::error::Version $version is older than $latest"
+              exit 1
+            fi
+          elif ! grep -q 'HTTP 404' "$error"; then
+            cat "$error" >&2
+            exit 1
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
           for name in SIGNING_KEY SNAP_CREDENTIALS; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing publishing configuration: $name"
@@ -68,22 +101,13 @@ jobs:
           key=$(gpg --batch --armor --export "$fingerprint" | base64 -w0)
           test -n "$key"
           echo "repository_key=$key" >> "$GITHUB_OUTPUT"
-          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
-          import os, tomllib
-          with open("Cargo.toml", "rb") as file:
-              major, minor, _ = map(int, tomllib.load(file)["package"]["version"].split("."))
-          build = int(os.environ["GITHUB_RUN_NUMBER"])
-          if not (0 <= major < 65535 and 0 <= minor <= 65535 and 1 <= build <= 65535):
-              raise SystemExit("Version exceeds Store package limits")
-          print(f"version={major}.{minor}.{build}")
-          print(f"store_version={major + 1}.{minor}.{build}.0")
-          PYTHON
 
   quality:
     uses: ./.github/workflows/quality.yml
 
   deb:
     needs: plan
+    if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/release-deb.yml
     with:
       version: ${{ needs.plan.outputs.version }}
@@ -91,6 +115,7 @@ jobs:
 
   rpm:
     needs: plan
+    if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/release-rpm.yml
     with:
       version: ${{ needs.plan.outputs.version }}
@@ -98,12 +123,14 @@ jobs:
 
   snap:
     needs: plan
+    if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/release-snap.yml
     with:
       version: ${{ needs.plan.outputs.version }}
 
   windows:
     needs: plan
+    if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/windows.yml
     with:
       version: ${{ needs.plan.outputs.version }}

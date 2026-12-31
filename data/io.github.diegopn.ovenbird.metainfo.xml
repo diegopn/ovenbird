@@ -160,7 +160,7 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.8.0" date="2026-12-29" type="stable">
+    <release version="0.8.5" date="2026-12-31" type="stable">
       <description>
         <p>Distribution metadata now describes the editor, PDF previews and local bibliography in more detail.</p>
         <p>Release packaging adds RPM, DEB, Snap and AppImage builds for Linux, Windows x86_64 and ARM64 packages, and an Apple Silicon macOS bundle.</p>
