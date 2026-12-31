@@ -17,6 +17,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       store_version: ${{ steps.plan.outputs.store_version }}
       repository_key: ${{ steps.plan.outputs.repository_key }}
+      store_ready: ${{ steps.plan.outputs.store_ready }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,13 +37,23 @@ jobs:
           STORE_DISPLAY: ${{ vars.MSSTORE_PUBLISHER_DISPLAY }}
         run: |
           set -euo pipefail
-          for name in SIGNING_KEY SNAP_CREDENTIALS FLATPARK_TOKEN STORE_TENANT STORE_CLIENT STORE_SECRET \
-            STORE_PRODUCT STORE_IDENTITY STORE_PUBLISHER STORE_DISPLAY; do
+          for name in SIGNING_KEY SNAP_CREDENTIALS; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing publishing configuration: $name"
               exit 1
             fi
           done
+          store_ready=true
+          for name in STORE_TENANT STORE_CLIENT STORE_SECRET STORE_PRODUCT STORE_IDENTITY STORE_PUBLISHER STORE_DISPLAY; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::Microsoft Store configuration missing: $name"
+              store_ready=false
+            fi
+          done
+          echo "store_ready=$store_ready" >> "$GITHUB_OUTPUT"
+          if [ -z "$FLATPARK_TOKEN" ]; then
+            echo "::warning::FlatPark catalog synchronization requires FLATPARK_CATALOG_TOKEN."
+          fi
           export GNUPGHOME
           GNUPGHOME=$(mktemp -d)
           trap 'rm -rf "$GNUPGHOME"' EXIT
@@ -96,7 +107,7 @@ jobs:
     uses: ./.github/workflows/windows.yml
     with:
       version: ${{ needs.plan.outputs.version }}
-      store_ready: 'true'
+      store_ready: ${{ needs.plan.outputs.store_ready }}
 
   prepare:
     needs: [plan, quality, deb, rpm, snap, windows]
@@ -117,6 +128,7 @@ jobs:
         env:
           SIGNING_KEY: ${{ secrets.LINUX_REPOSITORY_SIGNING_KEY }}
           VERSION: ${{ needs.plan.outputs.version }}
+          STORE_READY: ${{ needs.plan.outputs.store_ready }}
         run: |
           set -euo pipefail
           export GNUPGHOME
@@ -124,7 +136,9 @@ jobs:
           trap 'rm -rf "$GNUPGHOME"' EXIT
           chmod 700 "$GNUPGHOME"
           printf '%s' "$SIGNING_KEY" | gpg --batch --import
-          python3 packaging/release/assemble.py incoming release-assets "$VERSION" --require-store
+          args=()
+          if [ "$STORE_READY" = true ]; then args+=(--require-store); fi
+          python3 packaging/release/assemble.py incoming release-assets "$VERSION" "${args[@]}"
           mkdir public
           bash packaging/release/repositories.sh release-assets public
           cp public/ovenbird-signing-key.asc release-assets/
@@ -199,6 +213,7 @@ jobs:
 
   microsoft-store:
     needs: [plan, release]
+    if: needs.plan.outputs.store_ready == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7

@@ -2,13 +2,14 @@
 
 Cada push na `main` inicia **Publish Ovenbird**. Um merge gera esse push.
 O fluxo executa os testes e compila os pacotes para as arquiteturas existentes.
-Se alguma etapa de validação ou compilação falhar, a release não é publicada.
+Se alguma etapa de validação ou compilação obrigatória falhar, a release não é publicada.
 
 O fluxo assina os RPMs e os índices APT e RPM, publica a release no GitHub e
 envia os repositórios ao GitHub Pages. Depois publica os Snaps no canal stable,
 notifica o FlatPark, propõe a atualização da ficha e envia o MSIX para a Microsoft Store quando todas as
-configurações das lojas estiverem cadastradas. Se faltar alguma credencial ou
-variável, a publicação para antes de criar a release. As lojas podem levar tempo
+configurações da Microsoft Store estiverem cadastradas. Sem elas, o fluxo avisa e pula
+a Microsoft Store. Sem o token do catálogo FlatPark, a notificação da versão continua,
+mas a proposta de ficha é pulada. As lojas podem levar tempo
 para revisar ou disponibilizar uma atualização.
 
 ## Configuração inicial
@@ -20,7 +21,7 @@ Pages no novo endereço. O token do workflow precisa poder criar releases e
 tags. Regras de proteção podem exigir uma configuração adicional.
 
 Em **Settings > Secrets and variables > Actions**, configure os secrets abaixo.
-Todos os dados abaixo são obrigatórios para publicar pela `main`.
+Os dados de assinatura e Snap são obrigatórios. A Microsoft Store e a ficha do FlatPark são publicadas quando suas configurações estão disponíveis.
 
 | Secret | Conteúdo |
 | --- | --- |

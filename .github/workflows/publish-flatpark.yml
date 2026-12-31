@@ -84,8 +84,20 @@ jobs:
         with:
           ref: ${{ steps.release.outputs.sha }}
           persist-credentials: false
-      - name: Propose catalog metadata and screenshots
+      - name: Check catalog configuration
+        id: configuration
         if: steps.release.outputs.sha != ''
+        env:
+          FLATPARK_CATALOG_TOKEN: ${{ secrets.FLATPARK_CATALOG_TOKEN }}
+        run: |
+          if [ -n "$FLATPARK_CATALOG_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FlatPark catalog synchronization requires FLATPARK_CATALOG_TOKEN."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Propose catalog metadata and screenshots
+        if: steps.configuration.outputs.ready == 'true'
         env:
           FLATPARK_CATALOG_TOKEN: ${{ secrets.FLATPARK_CATALOG_TOKEN }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
