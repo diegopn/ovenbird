@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ "$1" = configure ]; then
+  root=${DPKG_ROOT:-}
+  source="$root/etc/apt/sources.list.d/ovenbird.sources"
+  if [ ! -e "$source" ] && [ ! -L "$source" ]; then
+    install -D -m 644 "$root/usr/share/ovenbird/apt/ovenbird.sources" "$source"
+  fi
+fi

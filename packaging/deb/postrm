@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+case "$1" in
+  remove|purge)
+    source="${DPKG_ROOT:-}/etc/apt/sources.list.d/ovenbird.sources"
+    if [ -f "$source" ] && [ ! -L "$source" ]; then
+      checksum=$(sha256sum < "$source")
+      if [ "${checksum%% *}" = '@SOURCE_SHA256@' ]; then
+        rm -f -- "$source"
+      fi
+    fi
+    ;;
+esac

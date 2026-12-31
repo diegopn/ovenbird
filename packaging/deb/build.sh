@@ -5,19 +5,18 @@ sh packaging/build-libpanel.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 sh packaging/stage-app.sh "$work/stage" "$work/build"
-if [ -d packaging/linux-repository ]; then
-  install -Dm644 packaging/linux-repository/ovenbird.asc "$work/stage/usr/share/keyrings/ovenbird-archive-keyring.asc"
-  install -Dm644 packaging/linux-repository/ovenbird.sources "$work/stage/etc/apt/sources.list.d/ovenbird.sources"
-fi
+install -Dm644 packaging/deb/ovenbird-archive-keyring.asc "$work/stage/usr/share/keyrings/ovenbird-archive-keyring.asc"
+install -Dm644 packaging/deb/ovenbird.sources "$work/stage/usr/share/ovenbird/apt/ovenbird.sources"
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
 arch=$(dpkg --print-architecture)
 summary=$(python3 packaging/metadata/sync.py summary)
 section=$(python3 packaging/metadata/sync.py debian-section)
 description=$(python3 packaging/metadata/sync.py deb-description)
 mkdir -p "$work/stage/DEBIAN" "$work/debian"
-if [ -d packaging/linux-repository ]; then
-  printf '/etc/apt/sources.list.d/ovenbird.sources\n' > "$work/stage/DEBIAN/conffiles"
-fi
+install -m 755 packaging/deb/postinst "$work/stage/DEBIAN/postinst"
+source_checksum=$(sha256sum packaging/deb/ovenbird.sources)
+sed "s/@SOURCE_SHA256@/${source_checksum%% *}/g" packaging/deb/postrm > "$work/stage/DEBIAN/postrm"
+chmod 755 "$work/stage/DEBIAN/postrm"
 # dpkg-shlibdeps needs a source control file even for a manually assembled package.
 cat > "$work/debian/control" <<CONTROL
 Source: ovenbird

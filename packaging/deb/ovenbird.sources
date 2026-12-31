@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://diegopn.github.io/ovenbird/apt
+Suites: ubuntu-26.04
+Components: main
+Architectures: amd64 arm64
+Signed-By: /usr/share/keyrings/ovenbird-archive-keyring.asc

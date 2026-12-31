@@ -6,6 +6,12 @@ site=$(realpath "$2")
 mkdir -p "$site/apt/pool/main/o/ovenbird" "$site/rpm/fedora/44"
 fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" {print $10; exit}')
 test -n "$fingerprint"
+public_fingerprint=$(gpg --batch --show-keys --with-colons packaging/deb/ovenbird-archive-keyring.asc |
+  awk -F: '$1 == "fpr" {print $10; exit}')
+test "$fingerprint" = "$public_fingerprint" || {
+  echo 'Repository signing key does not match the key shipped in the DEB' >&2
+  exit 1
+}
 gpg --batch --armor --export "$fingerprint" > "$site/ovenbird-signing-key.asc"
 
 for package in "$assets"/*.rpm; do
