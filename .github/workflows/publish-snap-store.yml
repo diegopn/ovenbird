@@ -100,5 +100,6 @@ jobs:
           sudo snap install snapcraft --classic
           sudo apt-get update
           sudo apt-get install -y python3-pymacaroons
-          snapcraft upload-metadata dist/*.snap
+          # The repository owns the Store listing, including its icon.
+          snapcraft upload-metadata --force dist/*.snap
           /usr/bin/python3 packaging/snap/publish_metadata.py
