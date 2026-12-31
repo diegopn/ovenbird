@@ -1,5 +1,8 @@
 import importlib.util
 from pathlib import Path
+import os
+import subprocess
+from unittest.mock import patch
 import tempfile
 import unittest
 
@@ -36,6 +39,13 @@ class StampTests(unittest.TestCase):
             self.assertIn("Signed-By: /usr/share/keyrings/ovenbird-archive-keyring.asc",
                           (repo / "ovenbird.sources").read_text())
             self.assertIn("gpgcheck=1", (repo / "ovenbird.repo").read_text())
+
+    def test_reads_checkout_with_different_owner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            with patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}):
+                self.assertEqual(Path(stamp.git_output(root, "rev-parse", "--show-toplevel")), root)
 
     def test_rejects_invalid_versions_before_writing(self):
         for version in ("0.8.65536", "0.8.1-beta", "65535.0.1", "0.8"):
