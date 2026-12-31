@@ -63,15 +63,20 @@ def stamp(root, version, repository_key=None, release_date=None, revision=None):
             "gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-ovenbird\n", encoding="utf-8")
 
 
+def git_output(root, *arguments):
+    return subprocess.check_output(
+        ["git", "-c", f"safe.directory={root}", "-C", str(root), *arguments], text=True
+    ).strip()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("version")
     args = parser.parse_args()
     key = os.environ.get("OVENBIRD_REPOSITORY_KEY", "")
     root = Path(__file__).resolve().parents[2]
-    release_date = subprocess.check_output(
-        ["git", "-C", str(root), "show", "-s", "--format=%cs", "HEAD"], text=True).strip()
-    revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    release_date = git_output(root, "show", "-s", "--format=%cs", "HEAD")
+    revision = git_output(root, "rev-parse", "HEAD")
     stamp(root, args.version, base64.b64decode(key, validate=True) if key else None, release_date, revision)
 
 
