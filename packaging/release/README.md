@@ -6,10 +6,9 @@ Se alguma etapa de validação ou compilação obrigatória falhar, a release n�
 
 O fluxo assina os RPMs e os índices APT e RPM, publica a release no GitHub e
 envia os repositórios ao GitHub Pages. Depois publica os Snaps no canal stable,
-notifica o FlatPark, propõe a atualização da ficha e envia o MSIX para a Microsoft Store quando todas as
-configurações da Microsoft Store estiverem cadastradas. Sem elas, o fluxo avisa e pula
-a Microsoft Store. Sem o token do catálogo FlatPark, a notificação da versão continua,
-mas a proposta de ficha é pulada. As lojas podem levar tempo
+notifica o FlatPark, propõe a atualização da ficha e envia o MSIX para a Microsoft Store.
+Antes de criar uma release, o fluxo exige as configurações de todos os destinos.
+Se alguma estiver ausente, a publicação para. As lojas podem levar tempo
 para revisar ou disponibilizar uma atualização.
 
 ## Configuração inicial
@@ -21,7 +20,7 @@ Pages no novo endereço. O token do workflow precisa poder criar releases e
 tags. Regras de proteção podem exigir uma configuração adicional.
 
 Em **Settings > Secrets and variables > Actions**, configure os secrets abaixo.
-Os dados de assinatura e Snap são obrigatórios. A Microsoft Store e a ficha do FlatPark são publicadas quando suas configurações estão disponíveis.
+Os dados de assinatura, Snap, Microsoft Store e FlatPark são obrigatórios para uma nova release.
 
 | Secret | Conteúdo |
 | --- | --- |

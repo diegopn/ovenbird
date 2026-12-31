@@ -69,24 +69,14 @@ jobs:
             cat "$error" >&2
             exit 1
           fi
-          echo 'publish=true' >> "$GITHUB_OUTPUT"
-          for name in SIGNING_KEY SNAP_CREDENTIALS; do
-            if [ -z "${!name}" ]; then
+          for name in SIGNING_KEY SNAP_CREDENTIALS FLATPARK_TOKEN STORE_TENANT STORE_CLIENT STORE_SECRET STORE_PRODUCT STORE_IDENTITY STORE_PUBLISHER STORE_DISPLAY; do
+            if [ -z "${!name:-}" ]; then
               echo "::error::Missing publishing configuration: $name"
               exit 1
             fi
           done
-          store_ready=true
-          for name in STORE_TENANT STORE_CLIENT STORE_SECRET STORE_PRODUCT STORE_IDENTITY STORE_PUBLISHER STORE_DISPLAY; do
-            if [ -z "${!name}" ]; then
-              echo "::warning::Microsoft Store configuration missing: $name"
-              store_ready=false
-            fi
-          done
-          echo "store_ready=$store_ready" >> "$GITHUB_OUTPUT"
-          if [ -z "$FLATPARK_TOKEN" ]; then
-            echo "::warning::FlatPark catalog synchronization requires FLATPARK_CATALOG_TOKEN."
-          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+          echo 'store_ready=true' >> "$GITHUB_OUTPUT"
           export GNUPGHOME
           GNUPGHOME=$(mktemp -d)
           trap 'rm -rf "$GNUPGHOME"' EXIT
