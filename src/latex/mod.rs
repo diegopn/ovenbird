@@ -1,6 +1,7 @@
 pub mod build;
 pub mod diagnostics;
 pub mod templates;
+pub mod visual_document;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {

@@ -42,7 +42,7 @@ pub(super) fn compile(state: &Rc<State>, export_to: Option<PathBuf>) {
     });
     let Some(main) = main else {
         if let Some(root) = state.project.project_root.borrow().clone() {
-            let (sender, receiver) = mpsc::channel();
+            let (sender, receiver) = oneshot::channel();
             let root_for_worker = root.clone();
             std::thread::spawn(move || {
                 let result =
@@ -50,7 +50,7 @@ pub(super) fn compile(state: &Rc<State>, export_to: Option<PathBuf>) {
                 let _ = sender.send(result);
             });
             let state_for_result = state.clone();
-            poll_result(receiver, move |result| match result {
+            receive_result(receiver, move |result| match result {
                 Ok(files) => {
                     if let Some(main) = files.first() {
                         *state_for_result.project.main_tex.borrow_mut() = Some(main.clone());
@@ -79,7 +79,7 @@ pub(super) fn compile(state: &Rc<State>, export_to: Option<PathBuf>) {
     } else {
         None
     };
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     let export_in_worker = export_to.clone();
     std::thread::spawn(move || {
         let source = match active_source {
@@ -108,7 +108,7 @@ pub(super) fn compile(state: &Rc<State>, export_to: Option<PathBuf>) {
     });
     let state = state.clone();
     let disconnected_state = state.clone();
-    poll_result_with_disconnect(
+    receive_result_with_disconnect(
         receiver,
         move |(result, export_result)| match result {
             Ok(build) => {

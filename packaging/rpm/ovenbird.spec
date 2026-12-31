@@ -1,7 +1,8 @@
+%{!?ovenbird_repository:%global ovenbird_repository 0}
 Name: ovenbird
 Version: %{ovenbird_version}
 Release: 1%{?dist}
-Summary: LaTeX editor and bibliography manager for GNOME
+Summary: LaTeX editor and BibTeX reference manager
 License: GPL-3.0-or-later
 URL: https://diegopn.github.io/ovenbird-site/
 Source0: ovenbird-%{version}.tar.gz
@@ -23,22 +24,31 @@ Requires: libpanel >= 1.10.4
 Requires: unzip
 
 %description
-Ovenbird is a native GNOME workspace for writing and compiling LaTeX
-documents. Edit your project in source or visual mode, organize files, preview
-PDFs and manage a local BibTeX library in one desktop application.
+Ovenbird is a desktop LaTeX editor and local BibTeX reference manager for
+papers, theses and technical documents. Open a project folder to edit .tex
+files, organize supporting files and preview compiled PDFs.
 
 Features
 
-- Edit .tex files in source and visual modes with shared undo and redo.
-- Organize project files and insert tables, equations, images and citations.
-- Search, tag, import and export local BibTeX references.
-- Compile documents with supported LaTeX engines and preview the resulting
-  PDF.
+- Edit LaTeX source or use visual mode, with shared undo and redo.
+- Insert sections, lists, equations, images, tables and citations from the
+  editor.
+- Search and filter the local bibliography by author, year, tag or reference
+  type. Import and export .bib files.
+- View reference details and copy formatted citations.
+- Compile documents with a supported LaTeX engine and view the PDF beside the
+  editor.
 - Start from bundled ABNT, IEEE, ACM, Elsevier and Springer Nature templates.
 
-Projects remain ordinary files on your computer. Visual editing supports a
-subset of LaTeX and preserves unsupported commands as source text. Compilation
-requires a supported LaTeX engine available to the application.
+Projects stay in the folders you choose. The bibliography is stored separately
+and can be exported as BibTeX.
+
+Visual mode supports a subset of LaTeX and preserves unsupported commands as
+source text.
+
+PDF compilation requires a supported LaTeX engine. Some packages include an
+engine, while others use one installed on the system. Available LaTeX packages
+depend on the engine and its resources.
 
 The interface is available in English, Brazilian Portuguese, Spanish, French
 and Italian.
@@ -53,6 +63,10 @@ and Italian.
 %install
 %meson_install
 %find_lang ovenbird
+%if %{ovenbird_repository}
+install -Dm644 packaging/linux-repository/ovenbird.asc %{buildroot}/etc/pki/rpm-gpg/RPM-GPG-KEY-ovenbird
+install -Dm644 packaging/linux-repository/ovenbird.repo %{buildroot}/etc/yum.repos.d/ovenbird.repo
+%endif
 
 %files -f ovenbird.lang
 %{_bindir}/ovenbird
@@ -62,3 +76,7 @@ and Italian.
 %{_datadir}/icons/hicolor/scalable/actions/*
 %{_datadir}/io.github.diegopn.ovenbird/
 %license %{_datadir}/licenses/io.github.diegopn.ovenbird/
+%if %{ovenbird_repository}
+%config(noreplace) /etc/yum.repos.d/ovenbird.repo
+/etc/pki/rpm-gpg/RPM-GPG-KEY-ovenbird
+%endif

@@ -2,17 +2,68 @@ name: Windows packages
 
 on:
   push:
-    branches: [main]
+    branches: [develop]
   pull_request:
     branches: [develop, main]
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      store_ready:
+        required: false
+        default: 'false'
+        type: string
   workflow_dispatch:
+    inputs:
+      store_identity:
+        description: Package identity name from Partner Center
+        required: false
+        type: string
+      store_publisher:
+        description: Publisher identity from Partner Center, including CN=
+        required: false
+        type: string
+      store_publisher_display:
+        description: Publisher display name from Partner Center
+        required: false
+        type: string
+      store_display_name:
+        description: Reserved Store app name
+        required: false
+        default: Ovenbird
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   windows:
-    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: windows-2022
+            msystem: UCRT64
+            mingw: ucrt-x86_64
+            compiler: gcc
+            tools: binutils
+            objdump: objdump
+            target: x86_64-pc-windows-gnu
+          - arch: arm64
+            runner: windows-11-arm
+            msystem: CLANGARM64
+            mingw: clang-aarch64
+            compiler: clang
+            tools: llvm-tools
+            objdump: llvm-objdump
+            target: aarch64-pc-windows-gnullvm
+    runs-on: ${{ matrix.runner }}
+    env:
+      BUILD_ARCH: ${{ matrix.arch }}
+      RUST_TARGET: ${{ matrix.target }}
+      OBJDUMP: ${{ matrix.objdump }}
     defaults:
       run:
         shell: msys2 {0}
@@ -20,28 +71,38 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Stamp release version
+        if: inputs.version != ''
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python packaging/release/stamp.py $env:RELEASE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install Rust
         shell: pwsh
         run: |
-          rustup toolchain install 1.92.0 --profile minimal --target x86_64-pc-windows-gnu
+          rustup toolchain install 1.92.0 --profile minimal --target $env:RUST_TARGET
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: UCRT64
+          msystem: ${{ matrix.msystem }}
           update: true
           install: >-
             python
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-binutils
-            mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-gtk4
-            mingw-w64-ucrt-x86_64-libadwaita
-            mingw-w64-ucrt-x86_64-gtksourceview5
-            mingw-w64-ucrt-x86_64-libpanel
-            mingw-w64-ucrt-x86_64-poppler
-            mingw-w64-ucrt-x86_64-gettext-tools
-            mingw-w64-ucrt-x86_64-librsvg
-            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-${{ matrix.mingw }}-${{ matrix.compiler }}
+            mingw-w64-${{ matrix.mingw }}-${{ matrix.tools }}
+            mingw-w64-${{ matrix.mingw }}-pkgconf
+            mingw-w64-${{ matrix.mingw }}-gtk4
+            mingw-w64-${{ matrix.mingw }}-libadwaita
+            mingw-w64-${{ matrix.mingw }}-gtksourceview5
+            mingw-w64-${{ matrix.mingw }}-libpanel
+            mingw-w64-${{ matrix.mingw }}-poppler
+            mingw-w64-${{ matrix.mingw }}-gettext-tools
+            mingw-w64-${{ matrix.mingw }}-librsvg
+            mingw-w64-${{ matrix.mingw }}-adwaita-icon-theme
+      - name: Test MSIX preparation
+        run: python -B -m unittest discover -s packaging/msix/tests -v
       - name: Build application
         run: |
           set -euo pipefail
@@ -51,16 +112,33 @@ jobs:
           cp -R cargo-cache/registry "$temp/ovenbird-cargo/"
           export CARGO_HOME="$(cygpath -w "$temp/ovenbird-cargo")"
           export PKG_CONFIG_ALLOW_CROSS=1
-          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -w /ucrt64/bin/gcc.exe)"
+          if [[ "$RUST_TARGET" == x86_64-pc-windows-gnu ]]; then
+            export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(cygpath -w "$MINGW_PREFIX/bin/gcc.exe")"
+          else
+            export CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_LINKER="$(cygpath -w "$MINGW_PREFIX/bin/clang.exe")"
+            export CC_aarch64_pc_windows_gnullvm="$(cygpath -w "$MINGW_PREFIX/bin/clang.exe")"
+            export AR_aarch64_pc_windows_gnullvm="$(cygpath -w "$MINGW_PREFIX/bin/llvm-ar.exe")"
+          fi
           for dep in 'gtk4 >= 4.20' 'libadwaita-1 >= 1.8' 'gtksourceview-5 >= 5.18' 'libpanel-1 >= 1.10.4' 'poppler-glib >= 0.18'; do
             pkg-config --exists "$dep" || { echo "Missing $dep"; exit 1; }
           done
           rustup run 1.92.0 cargo fetch --locked
-          rustup run 1.92.0 cargo build --release --locked --offline --target x86_64-pc-windows-gnu --features poppler-preview
+          rustup run 1.92.0 cargo build --release --locked --offline --target "$RUST_TARGET" --features poppler-preview
+          python - "target/$RUST_TARGET/release/ovenbird.exe" "$BUILD_ARCH" <<'PY'
+          import struct, sys
+          from pathlib import Path
+          data = Path(sys.argv[1]).read_bytes()
+          assert data[:2] == b'MZ', 'Not a PE executable'
+          offset = struct.unpack_from('<I', data, 0x3c)[0]
+          assert data[offset:offset + 4] == b'PE\0\0', 'Invalid PE signature'
+          machine = struct.unpack_from('<H', data, offset + 4)[0]
+          expected = {'x86_64': 0x8664, 'arm64': 0xaa64}[sys.argv[2]]
+          assert machine == expected, f'Unexpected PE machine: {machine:#x}'
+          PY
       - name: Bundle GTK and application resources
         run: |
           set -euo pipefail
-          python packaging/desktop/bundle.py windows /ucrt64 dist/Ovenbird target/x86_64-pc-windows-gnu/release/ovenbird.exe
+          python packaging/desktop/bundle.py windows "$MINGW_PREFIX" dist/Ovenbird "target/$RUST_TARGET/release/ovenbird.exe"
           python packaging/metadata/icons.py ico dist/Ovenbird/ovenbird.ico
       - name: Create installer and portable archive
         shell: pwsh
@@ -71,7 +149,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $root = (Resolve-Path dist/Ovenbird).Path
           $icon = (Resolve-Path dist/Ovenbird/ovenbird.ico).Path
-          $output = Join-Path (Resolve-Path dist).Path "Ovenbird-$version-windows-x86_64-setup.exe"
+          $output = Join-Path (Resolve-Path dist).Path "Ovenbird-$version-windows-${env:BUILD_ARCH}-setup.exe"
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $makensis)) {
             choco install nsis --yes --no-progress
@@ -79,19 +157,94 @@ jobs:
           }
           & $makensis "/DBUNDLE=$root" "/DOUTPUT=$output" "/DICON=$icon" "/DAPP_NAME=$appName" packaging/desktop/installer.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Compress-Archive -Path dist/Ovenbird -DestinationPath "dist/Ovenbird-$version-windows-x86_64-portable.zip"
+          Compress-Archive -Path dist/Ovenbird -DestinationPath "dist/Ovenbird-$version-windows-${env:BUILD_ARCH}-portable.zip"
       - name: Smoke test portable application
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          $process = Start-Process -FilePath (Resolve-Path dist/Ovenbird/ovenbird.exe) -PassThru
-          Start-Sleep -Seconds 15
-          if ($process.HasExited) { throw "Ovenbird exited with $($process.ExitCode)" }
-          Stop-Process -Id $process.Id -Force
+          $project = Join-Path $env:RUNNER_TEMP 'OvenbirdExample'
+          New-Item -ItemType Directory -Force $project | Out-Null
+          $sample = Join-Path $project 'main.tex'
+          @'
+          \documentclass{article}
+          \usepackage{amsmath}
+          \title{A short research note}
+          \author{Ovenbird example}
+          \begin{document}
+          \maketitle
+          \section{Introduction}
+          This document shows how to write a LaTeX article.
+          \section{An equation}
+          \begin{equation}
+            e^{i\pi} + 1 = 0
+          \end{equation}
+          \end{document}
+          '@ | Set-Content -Encoding utf8 $sample
+          $process = Start-Process -FilePath (Resolve-Path dist/Ovenbird/ovenbird.exe) -ArgumentList ('"{0}"' -f $sample) -WorkingDirectory $project -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            if ($process.HasExited) { throw "Ovenbird exited with $($process.ExitCode)" }
+          } finally {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+      - name: Prepare MSIX package
+        id: msix_stage
+        env:
+          STORE_IDENTITY: ${{ inputs.store_ready == 'true' && vars.MSSTORE_PACKAGE_IDENTITY || inputs.store_identity }}
+          STORE_PUBLISHER: ${{ inputs.store_ready == 'true' && vars.MSSTORE_PUBLISHER || inputs.store_publisher }}
+          STORE_PUBLISHER_DISPLAY: ${{ inputs.store_ready == 'true' && vars.MSSTORE_PUBLISHER_DISPLAY || inputs.store_publisher_display }}
+          STORE_DISPLAY_NAME: ${{ inputs.version && 'Ovenbird' || inputs.store_display_name }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$STORE_IDENTITY" && -z "$STORE_PUBLISHER" && -z "$STORE_PUBLISHER_DISPLAY" ]]; then
+            kind=test
+            STORE_IDENTITY=Ovenbird.Test
+            STORE_PUBLISHER='CN=Ovenbird Test'
+            STORE_PUBLISHER_DISPLAY='Ovenbird Test'
+            STORE_DISPLAY_NAME=Ovenbird
+          else
+            kind=store
+            : "${STORE_IDENTITY:?Store identity is required}"
+            : "${STORE_PUBLISHER:?Store publisher is required}"
+            : "${STORE_PUBLISHER_DISPLAY:?Publisher display name is required}"
+          fi
+          case "$BUILD_ARCH" in
+            x86_64) msix_arch=x64 ;;
+            arm64) msix_arch=arm64 ;;
+            *) echo "Unsupported architecture" >&2; exit 1 ;;
+          esac
+          python packaging/msix/prepare.py \
+            --bundle dist/Ovenbird --stage dist/msix-stage \
+            --prefix "$MINGW_PREFIX" --system-dir "$(cygpath -u "$WINDIR")/System32" \
+            --identity "$STORE_IDENTITY" --publisher "$STORE_PUBLISHER" \
+            --publisher-display "$STORE_PUBLISHER_DISPLAY" \
+            --display-name "${STORE_DISPLAY_NAME:-Ovenbird}" --architecture "$msix_arch"
+          echo "kind=$kind" >> "$(cygpath -u "$GITHUB_OUTPUT")"
+      - name: Pack unsigned MSIX
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $native = if ($env:BUILD_ARCH -eq 'arm64') { 'arm64' } else { 'x64' }
+          $makeappx = Get-ChildItem $sdk -Filter makeappx.exe -Recurse -File |
+            Where-Object { $_.FullName -match "\\$native\\makeappx\.exe$" } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$makeappx) { throw "Windows SDK MakeAppx not found for $native" }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $stage = (Resolve-Path dist/msix-stage).Path
+          $output = Join-Path (Resolve-Path dist).Path "Ovenbird-$version-${env:BUILD_ARCH}-${{ steps.msix_stage.outputs.kind }}.msix"
+          & $makeappx.FullName pack /d $stage /p $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
         with:
-          name: ovenbird-windows-x86_64
+          name: ovenbird-msix-${{ steps.msix_stage.outputs.kind }}-${{ matrix.arch }}
+          path: dist/*.msix
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ovenbird-windows-${{ matrix.arch }}
           path: |
             dist/*.exe
             dist/*.zip

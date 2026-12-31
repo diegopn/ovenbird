@@ -93,7 +93,7 @@ pub(in crate::app::window) fn prompt_create_file(
         let path = folder.join(file_name);
         let path_for_worker = path.clone();
         let contents = contents.as_ref().clone();
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = oneshot::channel();
         std::thread::spawn(move || {
             use std::io::Write;
             let mut created = false;
@@ -119,7 +119,7 @@ pub(in crate::app::window) fn prompt_create_file(
             .borrow()
             .clone()
             .unwrap_or(folder.clone());
-        poll_result(receiver, move |result| match result {
+        receive_result(receiver, move |result| match result {
             Ok(()) => {
                 if extension_for_result == "tex" {
                     *state_for_result.project.main_tex.borrow_mut() = Some(path.clone());
@@ -195,7 +195,7 @@ pub(in crate::app::window) fn prompt_create_folder(state: &Rc<State>, parent: &P
         }
         let folder = parent.join(name);
         let folder_for_worker = folder.clone();
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = oneshot::channel();
         std::thread::spawn(move || {
             let _ = sender
                 .send(std::fs::create_dir(&folder_for_worker).map_err(|error| error.to_string()));
@@ -203,7 +203,7 @@ pub(in crate::app::window) fn prompt_create_folder(state: &Rc<State>, parent: &P
         let dialog_for_result = dialog.clone();
         let state_for_result = state2.clone();
         let parent_for_result = parent.clone();
-        poll_result(receiver, move |result| match result {
+        receive_result(receiver, move |result| match result {
             Ok(()) => {
                 state_for_result
                     .project

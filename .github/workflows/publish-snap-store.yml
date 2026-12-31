@@ -1,6 +1,14 @@
 name: Publish existing release to Snap Store
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      SNAPCRAFT_STORE_CREDENTIALS:
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -19,23 +27,78 @@ concurrency:
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
     runs-on: ubuntu-24.04
     steps:
       - name: Download release packages
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
+          ARCH: ${{ matrix.arch }}
         run: |
+          set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG"
           mkdir dist
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'ovenbird*.snap' --dir dist
-          test -n "$(find dist -name '*.snap' -print -quit)"
+          prefix="ovenbird_${RELEASE_TAG#v}_${ARCH}"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$prefix*.snap" --dir dist
+          shopt -s nullglob
+          packages=(dist/*.snap)
+          ((${#packages[@]} == 1)) || { echo "Expected one Snap for $ARCH"; exit 1; }
+          suffix="${packages[0]#"dist/$prefix"}"
+          [[ "$suffix" =~ ^(-[0-9a-f]+)?\.snap$ ]] || { echo "Unexpected Snap filename"; exit 1; }
       - name: Publish to stable
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
           test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Configure SNAPCRAFT_STORE_CREDENTIALS first."; exit 1; }
-          sudo snap install snapcraft --classic
+          if ! command -v snapcraft > /dev/null; then sudo snap install snapcraft --classic; fi
           for package in dist/*.snap; do
             snapcraft upload "$package" --release=stable
           done
+
+  metadata:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check release is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG"
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Download amd64 package for metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          prefix="ovenbird_${RELEASE_TAG#v}_amd64"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$prefix*.snap" --dir dist
+          shopt -s nullglob
+          packages=(dist/*.snap)
+          ((${#packages[@]} == 1)) || { echo "Expected one amd64 Snap"; exit 1; }
+          suffix="${packages[0]#"dist/$prefix"}"
+          [[ "$suffix" =~ ^(-[0-9a-f]+)?\.snap$ ]] || { echo "Unexpected Snap filename"; exit 1; }
+      - name: Update store listing
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          test -n "$SNAPCRAFT_STORE_CREDENTIALS" || { echo "::error::Configure SNAPCRAFT_STORE_CREDENTIALS first."; exit 1; }
+          sudo snap install snapcraft --classic
+          sudo apt-get update
+          sudo apt-get install -y python3-pymacaroons
+          snapcraft upload-metadata dist/*.snap
+          /usr/bin/python3 packaging/snap/publish_metadata.py

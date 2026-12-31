@@ -216,12 +216,20 @@ pub(super) fn connect_actions(state: &Rc<State>) {
         });
     }
     install_action(state, "math-inline", |s| {
+        if s.editor.wrap_visual_selection("\\(", "\\)", "insert:math") {
+            return;
+        }
         insert_snippet(
             &s,
             commands::create_math_snippet(false, &s.editor.selected_text()),
         )
     });
     install_action(state, "math-display", |s| {
+        if s.editor
+            .wrap_visual_selection("\\[ ", " \\]", "insert:math")
+        {
+            return;
+        }
         insert_snippet(
             &s,
             commands::create_math_snippet(true, &s.editor.selected_text()),
@@ -246,6 +254,11 @@ pub(super) fn connect_actions(state: &Rc<State>) {
         });
     }
     install_action(state, "insert-sqrt", |s| {
+        if s.editor
+            .wrap_visual_selection("\\(\\sqrt{", "}\\)", "insert:symbol")
+        {
+            return;
+        }
         let selected = s.editor.selected_text();
         let start = "\\(\\sqrt{".chars().count();
         let end = start + selected.chars().count();
@@ -263,10 +276,8 @@ pub(super) fn connect_actions(state: &Rc<State>) {
         ("list-quote", "quote"),
     ] {
         install_action(state, name, move |s| {
-            let selected = s.editor.selected_text();
-            match commands::create_list_snippet(kind, &selected) {
-                Ok(snippet) => s.editor.insert_latex(&snippet, &format!("insert:{kind}")),
-                Err(error) => show_toast(&s, &error),
+            if let Err(error) = s.editor.insert_list(kind) {
+                show_toast(&s, &error);
             }
         });
     }

@@ -148,7 +148,11 @@ msgstr "DOI"
 msgid "URL"
 msgstr "URL"
 
-#: src/references/bibtex/schema.rs:44
+#: src/ui/editor.rs
+msgid "Abstract"
+msgstr "Riassunto"
+
+#: src/references/bibtex/schema.rs:44 src/ui/editor.rs
 msgid "Keywords"
 msgstr "Parole chiave"
 
@@ -1084,9 +1088,13 @@ msgstr "Colonne"
 msgid "OK"
 msgstr "OK"
 
-#: src/app/window/references/list/picker.rs:232
+#: src/app/window/references/list/picker.rs:163
 msgid "No matching references"
 msgstr "Nessun riferimento corrispondente"
+
+#: src/app/window/references/list/picker.rs:161
+msgid "No references added yet"
+msgstr "Nessun riferimento ancora registrato"
 
 #: src/app/window/references/library.rs:31 src/app/window/references/library.rs:97
 #: src/app/window/references/library.rs:196 src/app/window/references/library.rs:273
@@ -1841,3 +1849,7 @@ msgstr "La tua raccolta inizia qui: aggiungi un riferimento o importa BibTeX."
 #: src/references/library.rs:205 src/references/library.rs:243
 msgid "The BibTeX marker “others” cannot be used as an author name."
 msgstr "Il marcatore BibTeX «others» non può essere usato come nome di autore."
+
+#: src/ui/editor/visual_element.rs
+msgid "Enter one complete citation or math expression."
+msgstr "Inserisci una citazione o un'espressione matematica completa."

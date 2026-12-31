@@ -29,13 +29,8 @@ for the cache. The texts are from the SPDX License List
 
 ## Release manifest
 
-After the release tag exists and is available on GitHub, generate the
-standalone manifest from the files recorded in that tag:
-
-```sh
-python3 flatpak/prepare-flathub.py v0.7.0 /path/to/io.github.diegopn.ovenbird.json
-```
-
-The generated manifest pins the application commit and uses commit-specific
-URLs and checksums for the local resources. Keep the Cargo source list and
-resource files in the tagged repository.
+The stable manifest is `flatpak/io.github.diegopn.ovenbird.release.json`.
+It builds Ovenbird from the local source tree and includes the pinned
+Tectonic resources. FlatPark maintains its own package using the official
+Linux DEB releases. See `packaging/metadata/README.md` for catalog metadata
+updates.

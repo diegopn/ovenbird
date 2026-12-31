@@ -347,13 +347,13 @@ pub(in crate::app::window) fn refresh_project_files(state: &Rc<State>) {
     loading.add_css_class("dim-label");
     state.project.file_list.append(&loading);
     let root_for_worker = root.clone();
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let entries = project::entries(&root_for_worker).map_err(|error| error.to_string());
         let _ = sender.send((request_id, root_for_worker, entries));
     });
     let state = state.clone();
-    poll_result(receiver, move |(request_id, root, result)| {
+    receive_result(receiver, move |(request_id, root, result)| {
         if state.project.project_scan_id.get() != request_id
             || state.project.project_root.borrow().as_deref() != Some(root.as_path())
         {

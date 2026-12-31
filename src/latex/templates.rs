@@ -268,7 +268,6 @@ mod tests {
     use super::{create_project_async, resource_root, TEMPLATES};
     use std::collections::HashMap;
     use std::path::{Path, PathBuf};
-    use std::process::Command;
     use std::time::Duration;
 
     fn test_root(name: &str) -> PathBuf {
@@ -455,6 +454,8 @@ mod tests {
 
     #[test]
     fn bundled_archive_checksums_match_readme() {
+        use sha2::{Digest, Sha256};
+
         let templates = std::env::current_dir().unwrap().join("src/templates");
         let readme = std::fs::read_to_string(templates.join("README.md")).unwrap();
         let checksums = readme
@@ -473,13 +474,9 @@ mod tests {
             let expected = checksums
                 .get(template.archive)
                 .unwrap_or_else(|| panic!("README must document {}", template.archive));
-            let output = Command::new("sha256sum")
-                .arg(templates.join("vendor").join(template.archive))
-                .output()
-                .expect("sha256sum must be available to verify bundled archives");
-            assert!(output.status.success(), "sha256sum must succeed");
-            let actual = String::from_utf8_lossy(&output.stdout);
-            assert_eq!(actual.split_whitespace().next(), Some(expected.as_str()));
+            let bytes = std::fs::read(templates.join("vendor").join(template.archive)).unwrap();
+            let actual = format!("{:x}", Sha256::digest(bytes));
+            assert_eq!(&actual, expected);
         }
     }
 }

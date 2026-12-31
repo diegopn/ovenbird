@@ -32,13 +32,13 @@ pub(in crate::app::window) fn rename_project_file(state: &Rc<State>, path: &Path
             };
             let path = path.clone();
             let new_name = entry_for_response.text().to_string();
-            let (sender, receiver) = mpsc::channel();
+            let (sender, receiver) = oneshot::channel();
             std::thread::spawn(move || {
                 let result = project::rename_project_file(&path, &new_name, &root);
                 let _ = sender.send((path, result));
             });
             let state_for_result = state.clone();
-            poll_result(receiver, move |(old_path, result)| match result {
+            receive_result(receiver, move |(old_path, result)| match result {
                 Ok(new_path) => update_project_file_path(&state_for_result, &old_path, &new_path),
                 Err(error) => show_toast(&state_for_result, &error),
             });

@@ -3,14 +3,13 @@
 #![allow(deprecated)]
 
 use adw::prelude::*;
+use futures_channel::oneshot;
 use gtk::gio;
 use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::mpsc;
-use std::time::Duration;
 
 use crate::application_menu::ThemePreference;
 use crate::bibtex::{self, BibEntry, REFERENCE_TYPES};
@@ -65,6 +64,7 @@ struct ProjectState {
 }
 
 struct LibraryUiState {
+    author_reference_counts: RefCell<Option<HashMap<String, usize>>>,
     library_ready: Cell<bool>,
     library_loading: Cell<bool>,
     library_busy: Cell<bool>,
@@ -241,6 +241,62 @@ struct ProjectTreeNode {
     children: Option<gio::ListStore>,
 }
 
+fn citation_preview(entry: &BibEntry) -> Option<String> {
+    let names = bibtex::split_bibtex_names(entry.get("author"));
+    let family = |name: &str| {
+        let name = name.trim();
+        let family = if name.starts_with('{') && name.ends_with('}') {
+            name.trim_matches(['{', '}'])
+        } else if let Some((family, _)) = name.split_once(',') {
+            family.trim()
+        } else {
+            let words = name.split_whitespace().collect::<Vec<_>>();
+            let mut start = words.len().checked_sub(1)?;
+            while start > 0
+                && words[start - 1]
+                    .chars()
+                    .next()
+                    .is_some_and(char::is_lowercase)
+            {
+                start -= 1;
+            }
+            return Some(bibtex::display_bibtex_text(&words[start..].join(" ")));
+        };
+        Some(bibtex::display_bibtex_text(family))
+    };
+    let first = family(names.first()?)?;
+    if first.trim().is_empty() {
+        return None;
+    }
+    let authors = match names.len() {
+        1 => first,
+        2 => format!("{first} & {}", family(&names[1])?),
+        _ => format!("{first} et al."),
+    };
+    let year = entry.get("year").trim();
+    let year = if year.is_empty() {
+        entry
+            .get("date")
+            .split(|ch: char| !ch.is_ascii_digit())
+            .find(|part| part.len() == 4)?
+    } else {
+        year
+    };
+    Some(format!("{authors}, {}", bibtex::display_bibtex_text(year)))
+}
+
+fn refresh_visual_citation_labels(state: &State) {
+    let labels = state
+        .library
+        .borrow()
+        .bibliography
+        .entries
+        .iter()
+        .filter_map(|entry| Some((entry.key.clone(), citation_preview(entry)?)))
+        .collect();
+    state.editor.set_citation_labels(labels);
+}
+
 impl OvenbirdWindow {
     pub fn new(application: &adw::Application) -> Self {
         let window = adw::ApplicationWindow::builder()
@@ -346,6 +402,7 @@ impl OvenbirdWindow {
                 project_files_scroll: sidebar_widgets.project_files_scroll,
             },
             library_ui: LibraryUiState {
+                author_reference_counts: RefCell::new(None),
                 library_ready: Cell::new(false),
                 library_loading: Cell::new(false),
                 library_busy: Cell::new(false),
@@ -825,33 +882,22 @@ mod file_dialog_folder_tests {
     }
 }
 
-fn poll_result<T: Send + 'static>(receiver: mpsc::Receiver<T>, callback: impl FnOnce(T) + 'static) {
-    poll_result_with_disconnect(receiver, callback, || {});
+fn receive_result<T: Send + 'static>(
+    receiver: oneshot::Receiver<T>,
+    callback: impl FnOnce(T) + 'static,
+) {
+    receive_result_with_disconnect(receiver, callback, || {});
 }
 
-fn poll_result_with_disconnect<T: Send + 'static>(
-    receiver: mpsc::Receiver<T>,
+fn receive_result_with_disconnect<T: Send + 'static>(
+    receiver: oneshot::Receiver<T>,
     callback: impl FnOnce(T) + 'static,
     on_disconnect: impl FnOnce() + 'static,
 ) {
-    let callback = Rc::new(RefCell::new(Some(callback)));
-    let on_disconnect = Rc::new(RefCell::new(Some(on_disconnect)));
-    glib::timeout_add_local(Duration::from_millis(120), move || {
-        match receiver.try_recv() {
-            Ok(result) => {
-                if let Some(callback) = callback.borrow_mut().take() {
-                    callback(result);
-                }
-                glib::ControlFlow::Break
-            }
-            Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-            Err(mpsc::TryRecvError::Disconnected) => {
-                let on_disconnect = on_disconnect.borrow_mut().take();
-                if let Some(on_disconnect) = on_disconnect {
-                    on_disconnect();
-                }
-                glib::ControlFlow::Break
-            }
+    glib::MainContext::default().spawn_local(async move {
+        match receiver.await {
+            Ok(result) => callback(result),
+            Err(_) => on_disconnect(),
         }
     });
 }
@@ -865,6 +911,27 @@ mod sidebar_tests {
     #[test]
     fn main_header_and_sidebar_helpers_keep_widgets_attached() {
         adw::init().expect("GTK must initialize for sidebar tests");
+        crate::app::install_icon_resources();
+        let icons = gtk::IconTheme::new();
+        icons.set_search_path(&[]);
+        icons.set_resource_path(&[]);
+        icons.add_resource_path(crate::app::ICON_RESOURCE_PATH);
+        assert!(icons.has_icon("io.github.diegopn.ovenbird"));
+        assert!(icons.has_icon("io.github.diegopn.ovenbird-symbolic"));
+        for line in include_str!("../../../data/icons/fallback/icons.gresource.xml").lines() {
+            if let Some(path) = line
+                .trim()
+                .strip_prefix("<file>")
+                .and_then(|line| line.strip_suffix("</file>"))
+            {
+                let name = std::path::Path::new(path)
+                    .file_stem()
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                assert!(icons.has_icon(name), "missing bundled icon {name}");
+            }
+        }
 
         let pages = gtk::Stack::new();
         pages.add_named(

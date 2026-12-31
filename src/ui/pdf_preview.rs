@@ -74,7 +74,7 @@ mod poppler {
 
         pub fn page(&self, index: i32) -> Option<PdfPage> {
             let page = unsafe { poppler_document_get_page(self.to_glib_none().0, index) };
-            (!page.is_null()).then(|| unsafe { from_glib_none(page) })
+            (!page.is_null()).then(|| unsafe { from_glib_full(page) })
         }
     }
 
@@ -99,6 +99,8 @@ pub struct PdfPreview {
     #[cfg(feature = "poppler-preview")]
     drawing: gtk::DrawingArea,
     #[cfg(feature = "poppler-preview")]
+    content: gtk::Box,
+    #[cfg(feature = "poppler-preview")]
     scroll: gtk::ScrolledWindow,
     previous: gtk::Button,
     next: gtk::Button,
@@ -109,7 +111,7 @@ pub struct PdfPreview {
     #[cfg(feature = "poppler-preview")]
     page_layouts: Rc<RefCell<Vec<PageLayout>>>,
     #[cfg(feature = "poppler-preview")]
-    layout_zoom: Rc<Cell<Option<f64>>>,
+    zoom_factor: Rc<Cell<f64>>,
     page_index: Rc<Cell<i32>>,
     page_count: Rc<Cell<i32>>,
 }
@@ -143,16 +145,27 @@ fn update_zoom_controls(
     zoom_label: &gtk::Label,
     zoom_out: &gtk::Button,
     zoom_in: &gtk::Button,
-    drawing: &gtk::DrawingArea,
 ) {
     let value = value.clamp(MIN_ZOOM, MAX_ZOOM);
     zoom_factor.set(value);
     zoom_label.set_label(&format!("{}%", (value * 100.0).round() as i32));
     zoom_out.set_sensitive(value > MIN_ZOOM);
     zoom_in.set_sensitive(value < MAX_ZOOM);
-    drawing.set_content_width((PDF_CONTENT_WIDTH as f64 * value.max(1.0)).ceil() as i32);
-    drawing.queue_resize();
-    drawing.queue_draw();
+}
+
+#[cfg(feature = "poppler-preview")]
+fn update_page_layouts(
+    page_sizes: &[(f64, f64)],
+    page_layouts: &RefCell<Vec<PageLayout>>,
+    zoom: f64,
+    content: &gtk::Box,
+) {
+    let (layouts, height) = page_layouts_for_zoom(page_sizes, zoom);
+    *page_layouts.borrow_mut() = layouts;
+    content.set_size_request(
+        (PDF_CONTENT_WIDTH as f64 * zoom.max(1.0)).ceil() as i32,
+        height,
+    );
 }
 
 #[cfg(feature = "poppler-preview")]
@@ -188,7 +201,10 @@ fn page_layouts_for_zoom(page_sizes: &[(f64, f64)], zoom: f64) -> (Vec<PageLayou
         .iter()
         .enumerate()
         .map(|(index, (page_width, page_height))| {
-            let (display_width, display_height, scale) = if *page_width > 0.0 && *page_height > 0.0
+            let (display_width, display_height, scale) = if page_width.is_finite()
+                && page_height.is_finite()
+                && *page_width > 0.0
+                && *page_height > 0.0
             {
                 let scale = (available_width / page_width).clamp(0.1, 1.0) * zoom;
                 (page_width * scale, page_height * scale, scale)
@@ -274,20 +290,48 @@ impl PdfPreview {
         message.set_wrap(true);
         message.add_css_class("dim-label");
         stack.add_named(&message, Some("empty"));
+        #[cfg(not(feature = "poppler-preview"))]
         let drawing = gtk::DrawingArea::builder()
             .content_width(PDF_CONTENT_WIDTH)
             .content_height(600)
             .hexpand(true)
             .halign(gtk::Align::Center)
             .build();
+        #[cfg(not(feature = "poppler-preview"))]
         drawing.add_css_class("ovenbird-pdf-canvas");
+        #[cfg(not(feature = "poppler-preview"))]
         let scroll = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Automatic)
             .vscrollbar_policy(gtk::PolicyType::Automatic)
             .vexpand(true)
             .child(&drawing)
             .build();
+        #[cfg(not(feature = "poppler-preview"))]
         stack.add_named(&scroll, Some("pdf"));
+        #[cfg(feature = "poppler-preview")]
+        let (content, scroll, drawing) = {
+            let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            content.set_size_request(PDF_CONTENT_WIDTH, 600);
+            let scroll = gtk::ScrolledWindow::builder()
+                .hscrollbar_policy(gtk::PolicyType::Automatic)
+                .vscrollbar_policy(gtk::PolicyType::Automatic)
+                .vexpand(true)
+                .child(&content)
+                .build();
+            scroll.add_css_class("ovenbird-pdf-canvas");
+            let drawing = gtk::DrawingArea::builder()
+                .hexpand(true)
+                .vexpand(true)
+                .can_target(false)
+                .build();
+            // Keep the drawing area viewport-sized even for very long documents.
+            let overlay = gtk::Overlay::new();
+            overlay.set_child(Some(&scroll));
+            overlay.add_overlay(&drawing);
+            overlay.set_clip_overlay(&drawing, true);
+            stack.add_named(&overlay, Some("pdf"));
+            (content, scroll, drawing)
+        };
         stack.set_visible_child_name("empty");
         root.append(&stack);
 
@@ -299,38 +343,27 @@ impl PdfPreview {
         let page_sizes = Rc::new(RefCell::new(Vec::new()));
         #[cfg(feature = "poppler-preview")]
         let page_layouts = Rc::new(RefCell::new(Vec::new()));
-        #[cfg(feature = "poppler-preview")]
-        let layout_zoom = Rc::new(Cell::new(None));
 
         #[cfg(feature = "poppler-preview")]
         {
             let document = document.clone();
-            let page_sizes = page_sizes.clone();
             let page_layouts = page_layouts.clone();
-            let layout_zoom = layout_zoom.clone();
-            let zoom_factor = zoom_factor.clone();
-            drawing.set_draw_func(move |area, context, width, height| {
+            let horizontal = scroll.hadjustment().downgrade();
+            let vertical = scroll.vadjustment().downgrade();
+            drawing.set_draw_func(move |_, context, _, _| {
                 let document = document.borrow();
                 let Some(document) = document.as_ref() else {
                     return;
                 };
-                if width <= 0 {
+                let (Some(horizontal), Some(vertical)) = (horizontal.upgrade(), vertical.upgrade())
+                else {
                     return;
-                }
-
-                let zoom = zoom_factor.get();
-                if layout_zoom.get() != Some(zoom) {
-                    let (layouts, content_height) =
-                        page_layouts_for_zoom(&page_sizes.borrow(), zoom);
-                    *page_layouts.borrow_mut() = layouts;
-                    layout_zoom.set(Some(zoom));
-                    area.set_content_height(content_height);
-                }
-
-                let (_, clip_top, _, clip_bottom) =
-                    context
-                        .clip_extents()
-                        .unwrap_or((0.0, 0.0, width as f64, height as f64));
+                };
+                let clip_top = vertical.value();
+                let clip_bottom = clip_top + vertical.page_size();
+                let _ = context.save();
+                context.rectangle(0.0, 0.0, horizontal.page_size(), vertical.page_size());
+                context.clip();
                 let page_layouts = page_layouts.borrow();
                 let first_visible = first_layout_reaching_y(&page_layouts, clip_top, 0.0);
                 for layout in page_layouts.iter().skip(first_visible).copied() {
@@ -340,55 +373,63 @@ impl PdfPreview {
                     if layout.height <= 0.0 || layout.top + layout.height < clip_top {
                         continue;
                     }
+                    let left = (horizontal.upper() - layout.width) / 2.0 - horizontal.value();
+                    let top = layout.top - clip_top;
                     let Some(page) = document.page(layout.index) else {
                         continue;
                     };
-                    let left = (width as f64 - layout.width) / 2.0;
-                    context.set_source_rgb(1.0, 1.0, 1.0);
-                    context.rectangle(left, layout.top, layout.width, layout.height);
-                    let _ = context.fill();
                     let _ = context.save();
-                    context.translate(left, layout.top);
+                    context.set_source_rgb(1.0, 1.0, 1.0);
+                    context.rectangle(left, top, layout.width, layout.height);
+                    let _ = context.fill();
+                    context.rectangle(left, top, layout.width, layout.height);
+                    context.clip();
+                    context.translate(left, top);
                     context.scale(layout.scale, layout.scale);
                     page.render(context);
                     let _ = context.restore();
                 }
+                let _ = context.restore();
             });
         }
 
         #[cfg(feature = "poppler-preview")]
         {
-            let zoom_factor_out = zoom_factor.clone();
-            let zoom_label_out = zoom_label.clone();
-            let zoom_out_out = zoom_out.clone();
-            let zoom_in_out = zoom_in.clone();
-            let drawing_out = drawing.clone();
-            zoom_out.connect_clicked(move |_| {
-                update_zoom_controls(
-                    &zoom_factor_out,
-                    zoom_factor_out.get() - ZOOM_STEP,
-                    &zoom_label_out,
-                    &zoom_out_out,
-                    &zoom_in_out,
-                    &drawing_out,
-                );
-            });
-
-            let zoom_factor_in = zoom_factor.clone();
-            let zoom_label_in = zoom_label.clone();
-            let zoom_out_in = zoom_out.clone();
-            let zoom_in_in = zoom_in.clone();
-            let drawing_in = drawing.clone();
-            zoom_in.connect_clicked(move |_| {
-                update_zoom_controls(
-                    &zoom_factor_in,
-                    zoom_factor_in.get() + ZOOM_STEP,
-                    &zoom_label_in,
-                    &zoom_out_in,
-                    &zoom_in_in,
-                    &drawing_in,
-                );
-            });
+            for (button, step) in [(&zoom_out, -ZOOM_STEP), (&zoom_in, ZOOM_STEP)] {
+                let zoom_factor = zoom_factor.clone();
+                let zoom_label = zoom_label.downgrade();
+                let zoom_out = zoom_out.downgrade();
+                let zoom_in = zoom_in.downgrade();
+                let content = content.downgrade();
+                let drawing = drawing.downgrade();
+                let page_sizes = page_sizes.clone();
+                let page_layouts = page_layouts.clone();
+                button.connect_clicked(move |_| {
+                    let (Some(label), Some(out), Some(inside), Some(content), Some(drawing)) = (
+                        zoom_label.upgrade(),
+                        zoom_out.upgrade(),
+                        zoom_in.upgrade(),
+                        content.upgrade(),
+                        drawing.upgrade(),
+                    ) else {
+                        return;
+                    };
+                    update_zoom_controls(
+                        &zoom_factor,
+                        zoom_factor.get() + step,
+                        &label,
+                        &out,
+                        &inside,
+                    );
+                    update_page_layouts(
+                        &page_sizes.borrow(),
+                        &page_layouts,
+                        zoom_factor.get(),
+                        &content,
+                    );
+                    drawing.queue_draw();
+                });
+            }
         }
 
         #[cfg(feature = "poppler-preview")]
@@ -400,7 +441,11 @@ impl PdfPreview {
             let page_label_value = page_label.clone();
             let previous_value = previous.clone();
             let next_value = next.clone();
+            let drawing_value = drawing.downgrade();
             value_adjustment.connect_value_changed(move |adjustment| {
+                if let Some(drawing) = drawing_value.upgrade() {
+                    drawing.queue_draw();
+                }
                 update_visible_page(
                     adjustment,
                     &page_layouts_value.borrow(),
@@ -418,7 +463,11 @@ impl PdfPreview {
             let page_label_changed = page_label.clone();
             let previous_changed = previous.clone();
             let next_changed = next.clone();
+            let drawing_changed = drawing.downgrade();
             value_adjustment.connect_changed(move |adjustment| {
+                if let Some(drawing) = drawing_changed.upgrade() {
+                    drawing.queue_draw();
+                }
                 update_visible_page(
                     adjustment,
                     &page_layouts_changed.borrow(),
@@ -428,6 +477,20 @@ impl PdfPreview {
                     &previous_changed,
                     &next_changed,
                 );
+            });
+
+            let horizontal = scroll.hadjustment();
+            let drawing_value = drawing.downgrade();
+            horizontal.connect_value_changed(move |_| {
+                if let Some(drawing) = drawing_value.upgrade() {
+                    drawing.queue_draw();
+                }
+            });
+            let drawing_changed = drawing.downgrade();
+            horizontal.connect_changed(move |_| {
+                if let Some(drawing) = drawing_changed.upgrade() {
+                    drawing.queue_draw();
+                }
             });
 
             let page_layouts_prev = page_layouts.clone();
@@ -496,6 +559,8 @@ impl PdfPreview {
             #[cfg(feature = "poppler-preview")]
             drawing,
             #[cfg(feature = "poppler-preview")]
+            content,
+            #[cfg(feature = "poppler-preview")]
             scroll,
             previous,
             next,
@@ -506,7 +571,7 @@ impl PdfPreview {
             #[cfg(feature = "poppler-preview")]
             page_layouts,
             #[cfg(feature = "poppler-preview")]
-            layout_zoom,
+            zoom_factor,
             page_index,
             page_count,
         }
@@ -523,8 +588,6 @@ impl PdfPreview {
         self.page_sizes.borrow_mut().clear();
         #[cfg(feature = "poppler-preview")]
         self.page_layouts.borrow_mut().clear();
-        #[cfg(feature = "poppler-preview")]
-        self.layout_zoom.set(None);
         self.page_index.set(0);
         self.page_count.set(0);
         self.message.set_label(message);
@@ -552,8 +615,12 @@ impl PdfPreview {
                 .collect();
             *self.document.borrow_mut() = Some(document);
             *self.page_sizes.borrow_mut() = page_sizes;
-            self.page_layouts.borrow_mut().clear();
-            self.layout_zoom.set(None);
+            update_page_layouts(
+                &self.page_sizes.borrow(),
+                &self.page_layouts,
+                self.zoom_factor.get(),
+                &self.content,
+            );
             self.page_index.set(0);
             self.page_count.set(count);
             self.page_label.set_label(&format!("1 / {count}"));
@@ -561,7 +628,6 @@ impl PdfPreview {
             self.next.set_sensitive(count > 1);
             self.stack.set_visible_child_name("pdf");
             self.scroll.vadjustment().set_value(0.0);
-            self.drawing.queue_resize();
             self.drawing.queue_draw();
             Ok(())
         }

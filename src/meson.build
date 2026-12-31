@@ -66,6 +66,7 @@ rust_sources = files(
   'tests.rs',
   'ui/mod.rs',
   'ui/editor.rs',
+  'ui/editor/academic_tests.rs',
   'ui/editor/construction.rs',
   'ui/editor/diagnostics.rs',
   'ui/editor/document.rs',
@@ -75,6 +76,7 @@ rust_sources = files(
   'ui/editor/search.rs',
   'ui/editor/utilities.rs',
   'ui/editor/visual.rs',
+  'ui/editor/visual_element.rs',
   'ui/pdf_preview.rs',
   'references/mod.rs',
   'references/bibtex/mod.rs',
@@ -93,12 +95,25 @@ rust_sources = files(
   'latex/build.rs',
   'latex/diagnostics.rs',
   'latex/templates.rs',
+  'latex/visual_document.rs',
+  'latex/visual_document/elements.rs',
+  'latex/visual_document/tests.rs',
   '../build.rs',
   '../data/ovenbird.css',
   '../Cargo.toml',
   '../Cargo.lock',
   '../cargo-cache/CACHE_VERSION',
 )
+
+data_dir = meson.project_source_root() / 'data'
+icon_dir = data_dir / 'icons' / 'fallback'
+icon_manifest = icon_dir / 'icons.gresource.xml'
+configure_file(input: icon_manifest, output: 'ovenbird-icons.gresource.xml', copy: true)
+icon_sources = run_command(
+  find_program('glib-compile-resources'), '--generate-dependencies',
+  '--sourcedir=' + icon_dir, '--sourcedir=' + data_dir,
+  icon_manifest, check: true,
+).stdout().strip().split('\n')
 
 cargo_profile = 'debug'
 cargo_profile_args = ''
@@ -135,7 +150,7 @@ cp "$CARGO_TARGET_DIR/$OVENBIRD_PROFILE/ovenbird" "@OUTPUT@"
 
 ovenbird_binary = custom_target(
   'ovenbird-rust',
-  input: rust_sources,
+  input: rust_sources + [icon_manifest] + icon_sources,
   output: 'ovenbird',
   command: [shell, '-c', cargo_build_script],
   env: {

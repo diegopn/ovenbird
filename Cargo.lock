@@ -528,9 +528,10 @@ dependencies = [
 
 [[package]]
 name = "ovenbird"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "deunicode",
+ "futures-channel",
  "gtk4",
  "gtk4-sys",
  "indexmap",

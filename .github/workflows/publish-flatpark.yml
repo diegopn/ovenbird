@@ -1,0 +1,106 @@
+name: Publish FlatPark updates
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag
+        required: true
+        type: string
+  workflow_run:
+    workflows: [Publish Ovenbird]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main' && inputs.tag != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify published Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          test "$latest" = "$TAG" || { echo "Release is not the latest stable release"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets |
+            jq -e --arg tag "$TAG" '
+              .tagName == $tag and (.isDraft | not) and (.isPrerelease | not) and
+              ([.assets[].name | select(test("^ovenbird_.*_amd64(-[0-9a-f]+)?\\.deb$"))] | length == 1) and
+              ([.assets[].name | select(test("^ovenbird_.*_arm64(-[0-9a-f]+)?\\.deb$"))] | length == 1)
+            ' > /dev/null
+      - name: Notify FlatPark
+        uses: flatpark/publish-action@b67fca1b80b095541bc011967e0a35292bed14d8 # v1
+        with:
+          app-id: io.github.diegopn.ovenbird
+          tag: ${{ inputs.tag }}
+
+  catalog:
+    if: >-
+      github.repository == 'diegopn/ovenbird' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: flatpark-catalog
+      cancel-in-progress: false
+    steps:
+      - name: Find the published release commit
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$latest" --jq .sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid release commit"; exit 1; }
+          if [[ -n "$RUN_SHA" && "$RUN_SHA" != "$sha" ]]; then
+            echo "This run did not publish the latest release; skipping catalog sync."
+            exit 0
+          fi
+          if [[ -n "$TAG" && "$TAG" != "$latest" ]]; then
+            echo "Only the latest stable release can update the catalog."; exit 1
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq .status)
+          [[ "$status" == ahead || "$status" == identical ]] || { echo "Release is not on main"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.release.outputs.sha != ''
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+          persist-credentials: false
+      - name: Check catalog configuration
+        id: configuration
+        if: steps.release.outputs.sha != ''
+        env:
+          FLATPARK_CATALOG_TOKEN: ${{ secrets.FLATPARK_CATALOG_TOKEN }}
+        run: |
+          if [ -n "$FLATPARK_CATALOG_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FlatPark catalog synchronization requires FLATPARK_CATALOG_TOKEN."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Propose catalog metadata and screenshots
+        if: steps.configuration.outputs.ready == 'true'
+        env:
+          FLATPARK_CATALOG_TOKEN: ${{ secrets.FLATPARK_CATALOG_TOKEN }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          python3 -B -m unittest discover -s packaging/flatpark -v
+          python3 -B packaging/flatpark/sync_catalog.py "$RELEASE_SHA"

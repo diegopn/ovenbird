@@ -1,0 +1,187 @@
+{
+  "app-id": "io.github.diegopn.ovenbird.Devel",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "rename-desktop-file": "io.github.diegopn.ovenbird.desktop",
+  "rename-icon": "io.github.diegopn.ovenbird",
+  "copy-icon": true,
+  "rename-appdata-file": "io.github.diegopn.ovenbird.metainfo.xml",
+  "separate-locales": false,
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "ovenbird",
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "libdir": "/app/lib"
+  },
+  "finish-args": [
+    "--share=ipc",
+    "--env=OVENBIRD_TECTONIC_CACHE_SEED=/app/share/ovenbird/tectonic-cache",
+    "--socket=wayland",
+    "--socket=fallback-x11"
+  ],
+  "modules": [
+    {
+      "name": "libpanel",
+      "buildsystem": "meson",
+      "config-opts": [
+        "-Ddocs=disabled",
+        "-Dinstall-examples=false",
+        "-Dintrospection=disabled",
+        "-Dvapi=false"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://download.gnome.org/sources/libpanel/1.10/libpanel-1.10.4.tar.xz",
+          "sha256": "593888a7691f0af8aaa6e193c9e14afa86a810c0c2f27515c6d813f18733b1cd"
+        }
+      ]
+    },
+    "tectonic/tectonic.json",
+    {
+      "name": "poppler",
+      "buildsystem": "cmake-ninja",
+      "config-opts": [
+        "-DBUILD_CPP_TESTS=OFF",
+        "-DBUILD_GTK_TESTS=OFF",
+        "-DBUILD_MANUAL_TESTS=OFF",
+        "-DENABLE_BOOST=OFF",
+        "-DENABLE_CPP=OFF",
+        "-DENABLE_GLIB=ON",
+        "-DENABLE_GOBJECT_INTROSPECTION=OFF",
+        "-DENABLE_GTK_DOC=OFF",
+        "-DENABLE_QT5=OFF",
+        "-DENABLE_QT6=OFF",
+        "-DENABLE_UTILS=OFF"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://poppler.freedesktop.org/poppler-26.10.0.tar.xz",
+          "sha256": "6792cb7c69205007ad87d2e936cecc5b3a31fac29ab54ffc3175fdb6b2a6ce35"
+        }
+      ]
+    },
+    {
+      "name": "tectonic-offline-cache",
+      "buildsystem": "simple",
+      "build-commands": [
+        "sh prepare-tectonic-cache.sh"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "path": "tectonic/tectonic-resources.tar.xz",
+          "sha256": "f46a02db6ee007105cef8434ad652a79091c56d8a3de6283844ca741dc95b11d",
+          "strip-components": 0
+        },
+        {
+          "type": "dir",
+          "path": "../src/templates/vendor",
+          "dest": "templates"
+        },
+        {
+          "type": "file",
+          "path": "prepare-tectonic-cache.sh"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/Apache-2.0.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/GPL-2.0-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/GPL-3.0-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/LGPL-2.1-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/LGPL-3.0-only.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/LPPL-1.3c.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/MIT.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/OFL-1.1.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/Unicode-3.0.txt",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/resource-inventory.json",
+          "dest": "licenses"
+        },
+        {
+          "type": "file",
+          "path": "tectonic/licenses/resource-notices.txt",
+          "dest": "licenses"
+        }
+      ]
+    },
+    {
+      "name": "ovenbird",
+      "buildsystem": "meson",
+      "sources": [
+        {
+          "type": "dir",
+          "path": "..",
+          "skip": [
+            ".agents",
+            ".aws",
+            ".flatpak",
+            ".flatpak-build",
+            ".flatpak-builder",
+            ".git",
+            ".meson-build",
+            ".tooling",
+            "_build",
+            "_flatpak-build",
+            "build",
+            "build-check",
+            "docs",
+            "rust-build",
+            "rust-build-native",
+            "rust-flatpak-current",
+            "rust-flatpak-verify",
+            "rust-flatpak-verify-state",
+            "rust-meson-tests-current",
+            "target",
+            ".flatpak-perf-baseline",
+            ".flatpak-perf-final",
+            ".flatpak-perf-tdd-red",
+            "build-sdk",
+            "build-sdk-devel",
+            "flatpak",
+            ".*"
+          ]
+        }
+      ]
+    }
+  ]
+}

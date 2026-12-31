@@ -74,6 +74,10 @@ pub(super) fn indent_selection(state: &Rc<State>, increase: bool) {
     if selected.is_empty() {
         return;
     }
+    if state.editor.mode() == EditorMode::Visual {
+        state.editor.adjust_indent(increase);
+        return;
+    }
     let indent = if increase { "    " } else { "" };
     let text = selected
         .lines()

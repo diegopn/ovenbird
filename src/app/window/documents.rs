@@ -128,7 +128,7 @@ pub(super) fn open_document_with_page(
         return;
     }
 
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let result = std::fs::read(&path)
             .map(|bytes| project::decode_text(&bytes))
@@ -136,7 +136,7 @@ pub(super) fn open_document_with_page(
         let _ = sender.send((request_id, path, root, result));
     });
     let state = state.clone();
-    poll_result(receiver, move |(request_id, path, root, result)| {
+    receive_result(receiver, move |(request_id, path, root, result)| {
         if state.project.open_request_id.get() != request_id {
             return;
         }
@@ -233,7 +233,7 @@ pub(super) fn find_project_main_async(
     request_id: u64,
 ) {
     let root_for_worker = root.clone();
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let main = project::find_tex_files(&root_for_worker)
             .ok()
@@ -241,7 +241,7 @@ pub(super) fn find_project_main_async(
         let _ = sender.send(main);
     });
     let state = state.clone();
-    poll_result(receiver, move |main| {
+    receive_result(receiver, move |main| {
         if state.project.open_request_id.get() != request_id
             || state.project.current_file.borrow().as_deref() != Some(current_file.as_path())
             || state.project.project_root.borrow().as_deref() != Some(root.as_path())
@@ -270,14 +270,14 @@ pub(super) fn open_project(
     state.project.project_open_id.set(request_id);
     state.editor_ui.status.set_label(&tr("Loading project…"));
     let folder_for_worker = folder.clone();
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let documents =
             project::find_tex_files(&folder_for_worker).map_err(|error| error.to_string());
         let _ = sender.send((request_id, folder_for_worker, documents));
     });
     let state = state.clone();
-    poll_result(receiver, move |(request_id, folder, result)| {
+    receive_result(receiver, move |(request_id, folder, result)| {
         if state.project.project_open_id.get() != request_id
             || state.project.project_root.borrow().as_deref() != Some(folder.as_path())
         {
@@ -458,14 +458,14 @@ pub(super) fn save_document_to_path(state: Rc<State>, path: PathBuf, after: Opti
     let source = state.editor.text();
     let encoding = state.project.file_encoding.get();
     state.editor_ui.status.set_label(&tr("Saving…"));
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let result = project::encode_text(&source, encoding).and_then(|bytes| {
             crate::storage::atomic_write(&path, &bytes).map_err(|error| error.to_string())
         });
         let _ = sender.send((result, path, source));
     });
-    poll_result(receiver, move |(result, path, source)| {
+    receive_result(receiver, move |(result, path, source)| {
         state.project.save_in_progress.set(false);
         state.editor_ui.status.set_label(&tr("Ready"));
         match result {

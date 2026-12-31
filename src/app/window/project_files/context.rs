@@ -194,13 +194,13 @@ pub(in crate::app::window) fn move_project_file_to(
         return false;
     };
     let destination_for_result = destination.clone();
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let result = project::move_file_within_project(&source, &destination, &project_root);
         let _ = sender.send((source, result));
     });
     let state_for_result = state.clone();
-    poll_result(receiver, move |(source, result)| match result {
+    receive_result(receiver, move |(source, result)| match result {
         Ok(new_path) => {
             let root = state_for_result.project.project_root.borrow().clone();
             if root.as_deref() != Some(destination_for_result.as_path()) {

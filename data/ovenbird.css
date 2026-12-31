@@ -189,7 +189,16 @@ dialog headerbar {
   background: @window_bg_color;
   color: @view_fg_color;
   font-size: 12pt;
-  line-height: 1.5;
+}
+
+.visual-document text selection {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+.visual-document:focus-visible {
+  outline: 1px solid @accent_color;
+  outline-offset: -1px;
 }
 
 .source-view {

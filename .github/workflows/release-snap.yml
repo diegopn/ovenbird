@@ -2,11 +2,14 @@ name: Snap packages
 
 on:
   push:
-    branches: [develop, main]
+    branches: [develop]
   pull_request:
     branches: [develop, main]
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -27,6 +30,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Stamp release version
+        if: inputs.version != ''
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python3 packaging/release/stamp.py "$RELEASE_VERSION"
       - name: Check architecture
         env:
           PACKAGE_ARCH: ${{ matrix.arch }}
@@ -40,34 +48,3 @@ jobs:
           path: ${{ steps.snapcraft.outputs.snap }}
           if-no-files-found: error
           retention-days: 14
-
-  publish:
-    if: github.event_name == 'release'
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ovenbird-snap-*
-          merge-multiple: true
-          path: dist
-      - name: Attach Snaps to release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
-      - name: Publish Snaps to Snap Store
-        env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-        run: |
-          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
-            echo "::warning::Snap Store publication skipped: configure SNAPCRAFT_STORE_CREDENTIALS."
-            exit 0
-          fi
-          sudo snap install snapcraft --classic
-          for package in dist/*.snap; do
-            test -f "$package" || exit 1
-            snapcraft upload "$package" --release=stable
-          done

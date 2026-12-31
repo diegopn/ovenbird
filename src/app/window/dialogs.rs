@@ -145,6 +145,16 @@ pub(super) fn show_link_dialog(state: Rc<State>) {
                 show_toast(&state2, &tr("Enter a URL"));
                 return;
             }
+            if text == state2.editor.selected_text()
+                && state2.editor.wrap_visual_selection(
+                    &format!("\\href{{{url}}}{{"),
+                    "}",
+                    "insert:link",
+                )
+            {
+                dialog.close();
+                return;
+            }
             let snippet = format!("\\href{{{url}}}{{{text}}}");
             let cursor_offset = snippet.chars().count();
             state2.editor.insert_latex(
@@ -258,7 +268,7 @@ pub(super) fn choose_image_selected(state: Rc<State>, source: PathBuf) {
         );
         return;
     };
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let mut destination = folder_for_worker.join(name);
         let mut suffix = 2;
@@ -281,7 +291,7 @@ pub(super) fn choose_image_selected(state: Rc<State>, source: PathBuf) {
             .map_err(|error| error.to_string());
         let _ = sender.send(result);
     });
-    poll_result(receiver, move |result| match result {
+    receive_result(receiver, move |result| match result {
         Ok(destination) => {
             if state.project.project_root.borrow().as_deref() != Some(root_for_insert.as_path())
                 || state.project.current_file.borrow().as_ref() != current_file.as_ref()

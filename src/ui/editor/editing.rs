@@ -21,6 +21,61 @@ impl LatexEditor {
         self.apply_insertion(&buffer, &start, &end, insertion, group);
     }
 
+    /// Wrap the original LaTeX behind a visual selection, including its formatting.
+    /// Returns true when a visual selection was handled.
+    pub fn wrap_visual_selection(&self, prefix: &str, suffix: &str, group: &str) -> bool {
+        if self.mode() != EditorMode::Visual {
+            return false;
+        }
+        let Some((start, end)) = self.visual_buffer.selection_bounds() else {
+            return false;
+        };
+        let range = start.offset().max(0) as usize..end.offset().max(0) as usize;
+        let body = self
+            .runtime
+            .borrow()
+            .visual_document
+            .as_ref()
+            .and_then(|projection| {
+                surround_visual_range(projection, range.clone(), prefix, suffix)
+            });
+        if let Some(body) = body {
+            self.apply_visual_body(body, range.start, range.start, group);
+        }
+        true
+    }
+
+    pub fn insert_list(&self, kind: &str) -> Result<(), String> {
+        let selected = self.selected_text();
+        let insertion = commands::create_list_snippet(kind, &selected)?;
+        if self.mode() == EditorMode::Visual && !selected.is_empty() {
+            if kind == "quote" {
+                self.wrap_visual_selection("\\begin{quote}\n", "\n\\end{quote}", "insert:quote");
+                return Ok(());
+            }
+            if let Some((start, end)) = self.visual_buffer.selection_bounds() {
+                let range = start.offset().max(0) as usize..end.offset().max(0) as usize;
+                let body = self
+                    .runtime
+                    .borrow()
+                    .visual_document
+                    .as_ref()
+                    .and_then(|projection| list_visual_range(projection, range.clone(), kind));
+                if let Some(body) = body {
+                    self.apply_visual_body(
+                        body,
+                        range.start,
+                        range.start,
+                        &format!("insert:{kind}"),
+                    );
+                }
+            }
+        } else {
+            self.insert_latex(&insertion, &format!("insert:{kind}"));
+        }
+        Ok(())
+    }
+
     pub(super) fn apply_insertion(
         &self,
         buffer: &TextBuffer,
@@ -30,19 +85,35 @@ impl LatexEditor {
         group: &str,
     ) {
         let base = start.offset().max(0) as usize;
+        if self.mode() == EditorMode::Visual {
+            let range = base..end.offset().max(0) as usize;
+            let edit = prepare_visual_edit(
+                &self.runtime.borrow(),
+                &self.text(),
+                &buffer_text(buffer),
+                range,
+                &insertion.text,
+                true,
+            );
+            if let Some(mut edit) = edit {
+                let start = edit
+                    .source_cursor
+                    .saturating_sub(character_count(&insertion.text));
+                edit.source_cursor = start
+                    + insertion
+                        .cursor_offset
+                        .min(character_count(&insertion.text));
+                let selection = insertion.selection.map(|(a, b)| (start + a, start + b));
+                self.apply_visual_action(edit, selection, group);
+            }
+            return;
+        }
         let mut start = *start;
         let mut end = *end;
         self.runtime.borrow_mut().synchronizing = true;
         buffer.delete(&mut start, &mut end);
         let mut insert_at = buffer.iter_at_offset(base as i32);
         buffer.insert(&mut insert_at, &insertion.text);
-        if self.mode() == EditorMode::Visual {
-            let tag_start = buffer.iter_at_offset(base as i32);
-            let tag_end = buffer.iter_at_offset((base + character_count(&insertion.text)) as i32);
-            if let Some(raw) = self.tags.get("raw") {
-                buffer.apply_tag(raw, &tag_start, &tag_end);
-            }
-        }
         if let Some((selection_start, selection_end)) = insertion.selection {
             if selection_end > selection_start {
                 let selected_start = buffer.iter_at_offset((base + selection_start) as i32);
@@ -61,130 +132,151 @@ impl LatexEditor {
     }
 
     pub(super) fn finish_edit(&self, group: &str) {
-        let source_text = if self.mode() == EditorMode::Visual {
-            self.sync_source_from_visual()
-        } else {
-            let text = self.text();
-            update_dirty(&self.runtime, &text, &self.dirty_callback);
-            Some(text)
-        };
-        if let Some(source_text) = source_text {
-            record_history_with_text(
-                &self.runtime,
-                &self.source_buffer,
-                &self.visual_buffer,
-                &source_text,
-                group,
-            );
-        } else {
-            record_history(
-                &self.runtime,
-                &self.source_buffer,
-                &self.visual_buffer,
-                group,
-            );
-        }
+        let text = self.text();
+        update_dirty(&self.runtime, &text, &self.dirty_callback);
+        record_history(
+            &self.runtime,
+            &self.source_buffer,
+            &self.visual_buffer,
+            group,
+        );
         notify_history(&self.runtime, &self.history_callback);
         self.refresh_syntax_diagnostics();
     }
 
-    pub(super) fn sync_source_from_visual(&self) -> Option<String> {
-        let source = self.text();
-        let document = latex::split_document(&source);
-        if !document.valid {
-            return None;
-        }
-        let tokens = tokens_from_visual(&self.visual_buffer, &self.tags);
-        let body = latex::serialize_visual_tokens(&tokens);
-        let offset = self
-            .visual_buffer
-            .iter_at_mark(&self.visual_buffer.get_insert())
-            .offset()
-            .max(0) as usize;
-        let prefix = latex::serialize_visual_tokens(&tokens_before_offset(&tokens, offset));
-        let updated = format!("{}{}{}", document.preamble, body, document.ending);
+    pub(super) fn apply_visual_action(
+        &self,
+        edit: VisualEdit,
+        source_selection: Option<(usize, usize)>,
+        group: &str,
+    ) {
+        let cursor = commit_visual_edit(&edit, &self.runtime, &self.source_buffer);
         self.runtime.borrow_mut().synchronizing = true;
-        self.source_buffer.set_text(&updated);
-        let source_offset = character_count(&document.preamble) + character_count(&prefix);
-        self.source_buffer.place_cursor(
-            &self
-                .source_buffer
-                .iter_at_offset(source_offset.min(character_count(&updated)) as i32),
+        let projection = render_visual(
+            &edit.source,
+            &self.visual_buffer,
+            &self.visual_view,
+            &self.tags,
+            &self.runtime,
         );
-        self.runtime.borrow_mut().synchronizing = false;
-        self.runtime.borrow_mut().visual_edited = true;
-        update_dirty(&self.runtime, &updated, &self.dirty_callback);
-        Some(updated)
+        if let Some(ref projection) = projection {
+            if let Some((start, end)) = source_selection {
+                let start = visual_offset_for_source(&edit.source, projection, start);
+                let end = visual_offset_for_source(&edit.source, projection, end);
+                self.visual_buffer.select_range(
+                    &self.visual_buffer.iter_at_offset(end as i32),
+                    &self.visual_buffer.iter_at_offset(start as i32),
+                );
+            } else {
+                self.visual_buffer
+                    .place_cursor(&self.visual_buffer.iter_at_offset(cursor as i32));
+            }
+        }
+        {
+            let mut runtime = self.runtime.borrow_mut();
+            runtime.visual_document = projection;
+            runtime.visual_refresh_pending = false;
+            runtime.visual_cursor_after_edit = None;
+            runtime.synchronizing = false;
+        }
+        update_dirty(&self.runtime, &edit.source, &self.dirty_callback);
+        record_visual_history(
+            &self.runtime,
+            &self.source_buffer,
+            &edit.source,
+            cursor,
+            group,
+        );
+        notify_history(&self.runtime, &self.history_callback);
+        self.refresh_syntax_diagnostics();
+    }
+
+    pub(super) fn apply_visual_body(&self, body: String, insert: usize, bound: usize, group: &str) {
+        let document = latex::split_document(&self.text());
+        let source = format!("{}{}{}", document.preamble, body, document.ending);
+        let projection = self.runtime.borrow().project(&document.preamble, &body);
+        let source_cursor = source_offset_for_visual(&source, &projection, insert);
+        let source_bound = source_offset_for_visual(&source, &projection, bound);
+        let selection = (source_cursor != source_bound).then_some((source_bound, source_cursor));
+        self.apply_visual_action(
+            VisualEdit {
+                source,
+                source_cursor,
+            },
+            selection,
+            group,
+        );
     }
 
     pub fn apply_format(&self, name: &str) -> Result<(), String> {
-        let buffer = self.active_buffer();
         let selected = self.selected_text();
-        if self.mode() == EditorMode::Visual && !selected.is_empty() {
-            let Some(tag) = self.tags.get(name) else {
-                return Ok(());
-            };
-            let Some((start, end)) = buffer.selection_bounds() else {
-                return Ok(());
-            };
-            if start.has_tag(tag) {
-                buffer.remove_tag(tag, &start, &end);
-            } else {
-                buffer.apply_tag(tag, &start, &end);
-            }
-            self.finish_edit(&format!("toolbar:{name}"));
-            return Ok(());
-        }
         let insertion = commands::create_inline_command(name, &selected)?;
-        self.insert_latex(&insertion, &format!("toolbar:{name}"));
+        if self.mode() == EditorMode::Visual && !selected.is_empty() {
+            let style = match name {
+                "bold" => VisualStyle::Bold,
+                "italic" => VisualStyle::Italic,
+                "underline" => VisualStyle::Underline,
+                "monospace" => VisualStyle::Monospace,
+                _ => return Ok(()),
+            };
+            let command = match name {
+                "bold" => "textbf",
+                "italic" => "emph",
+                "underline" => "underline",
+                _ => "texttt",
+            };
+            let (start, end) = self.visual_buffer.selection_bounds().unwrap();
+            let start = start.offset().max(0) as usize;
+            let end = end.offset().max(0) as usize;
+            let body = self
+                .runtime
+                .borrow()
+                .visual_document
+                .as_ref()
+                .and_then(|projection| {
+                    toggle_visual_format(projection, start..end, style, command)
+                });
+            if let Some(body) = body {
+                self.apply_visual_body(body, end, start, &format!("toolbar:{name}"));
+            }
+        } else {
+            self.insert_latex(&insertion, &format!("toolbar:{name}"));
+        }
         Ok(())
     }
 
     pub fn apply_heading(&self, style: &str) -> Result<(), String> {
-        let buffer = self.active_buffer();
-        if self.mode() == EditorMode::Visual {
-            let selection = buffer.selection_bounds();
-            let (start, end) = selection.unwrap_or_else(|| {
-                let mut start = buffer.iter_at_mark(&buffer.get_insert());
-                start.set_line_offset(0);
-                let mut end = start;
-                end.forward_to_line_end();
-                (start, end)
-            });
-            let name = match style {
-                "section" => Some("heading1"),
-                "subsection" => Some("heading2"),
-                "subsubsection" => Some("heading3"),
-                "paragraph" => Some("heading4"),
-                "subparagraph" => Some("heading5"),
-                "normal" => None,
-                _ => {
-                    return Err(
-                        crate::i18n::gettext("Unknown paragraph style: %s").replace("%s", style)
-                    )
-                }
-            };
-            if start.offset() == end.offset() {
-                let insertion = commands::create_heading_command(style, "")?;
+        let insertion = commands::create_heading_command(style, &self.selected_text())?;
+        if self.mode() != EditorMode::Visual {
+            if style != "normal" || !self.selected_text().is_empty() {
                 self.insert_latex(&insertion, &format!("toolbar:heading:{style}"));
-                return Ok(());
             }
-            for level in 1..=5 {
-                if let Some(tag) = self.tags.get(&format!("heading{level}")) {
-                    buffer.remove_tag(tag, &start, &end);
-                }
-            }
-            if let Some(name) = name {
-                if let Some(tag) = self.tags.get(name) {
-                    buffer.apply_tag(tag, &start, &end);
-                }
-            }
-            self.finish_edit(&format!("toolbar:heading:{style}"));
             return Ok(());
         }
-        let insertion = commands::create_heading_command(style, &self.selected_text())?;
-        if style != "normal" || !self.selected_text().is_empty() {
-            self.insert_latex(&insertion, &format!("toolbar:heading:{style}"));
+        let buffer = &self.visual_buffer;
+        let (start, end) = buffer.selection_bounds().unwrap_or_else(|| {
+            let mut start = buffer.iter_at_mark(&buffer.get_insert());
+            start.set_line_offset(0);
+            let mut end = start;
+            end.forward_to_line_end();
+            (start, end)
+        });
+        let start = start.offset().max(0) as usize;
+        let end = end.offset().max(0) as usize;
+        if start == end {
+            if style != "normal" {
+                self.insert_latex(&insertion, &format!("toolbar:heading:{style}"));
+            }
+            return Ok(());
+        }
+        let body = self
+            .runtime
+            .borrow()
+            .visual_document
+            .as_ref()
+            .and_then(|projection| set_visual_heading(projection, start..end, style));
+        if let Some(body) = body {
+            self.apply_visual_body(body, end, start, &format!("toolbar:heading:{style}"));
         }
         Ok(())
     }
@@ -218,8 +310,18 @@ impl LatexEditor {
         self.source_buffer.insert(&mut insert_at, snippet);
         let updated = self.text();
         if let Some(cursor) = visual_cursor {
-            render_visual(&updated, &self.visual_buffer, &self.visual_view, &self.tags);
-            let visual_length = character_count(&buffer_text(&self.visual_buffer));
+            let projection = render_visual(
+                &updated,
+                &self.visual_buffer,
+                &self.visual_view,
+                &self.tags,
+                &self.runtime,
+            );
+            self.runtime.borrow_mut().visual_document = projection;
+            self.runtime.borrow_mut().visual_refresh_pending = false;
+            self.runtime.borrow_mut().visual_cursor_after_edit = None;
+            self.runtime.borrow_mut().visual_entry_cursor = None;
+            let visual_length = self.visual_buffer.char_count().max(0) as usize;
             self.visual_buffer.place_cursor(
                 &self
                     .visual_buffer
@@ -232,13 +334,31 @@ impl LatexEditor {
             &self.runtime,
             &self.source_buffer,
             &self.visual_buffer,
-            &updated,
+            updated,
             group,
         );
         notify_history(&self.runtime, &self.history_callback);
     }
 
     pub fn insert_comment(&self) {
+        if self.mode() == EditorMode::Visual {
+            let buffer = &self.visual_buffer;
+            let (start, end) = buffer.selection_bounds().unwrap_or_else(|| {
+                let cursor = buffer.iter_at_mark(&buffer.get_insert());
+                (cursor, cursor)
+            });
+            let range = start.offset().max(0) as usize..end.offset().max(0) as usize;
+            let body = self
+                .runtime
+                .borrow()
+                .visual_document
+                .as_ref()
+                .and_then(|projection| comment_visual_lines(projection, range.clone()));
+            if let Some(body) = body {
+                self.apply_visual_body(body, range.start, range.start, "insert:comment");
+            }
+            return;
+        }
         let selected = self.selected_text();
         let comment = if selected.is_empty() {
             "% ".to_owned()
@@ -260,6 +380,9 @@ impl LatexEditor {
     }
 
     pub fn insert_footnote(&self) {
+        if self.wrap_visual_selection("\\footnote{", "}", "insert:footnote") {
+            return;
+        }
         let selected = self.selected_text();
         let insertion = if selected.is_empty() {
             LatexInsertion {

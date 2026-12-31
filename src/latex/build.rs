@@ -13,6 +13,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const BUILD_TIMEOUT: Duration = Duration::from_secs(300);
+const PROCESS_POLL_INTERVAL: Duration = Duration::from_millis(20);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LatexEngine {
@@ -630,6 +631,46 @@ fn strip_inline_verb(source: &str) -> String {
     cleaned
 }
 
+fn read_process_output(mut stream: impl Read) -> Vec<u8> {
+    const HEAD_BYTES: usize = 64 * 1024;
+    const TAIL_BYTES: usize = 256 * 1024;
+
+    let mut head = Vec::new();
+    let mut tail = Vec::new();
+    let mut next = 0;
+    let mut truncated = false;
+    let mut buffer = [0; 8192];
+    loop {
+        let count = match stream.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(count) => count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        };
+        let mut chunk = &buffer[..count];
+        let take = (HEAD_BYTES - head.len()).min(chunk.len());
+        head.extend_from_slice(&chunk[..take]);
+        chunk = &chunk[take..];
+        let take = (TAIL_BYTES - tail.len()).min(chunk.len());
+        tail.extend_from_slice(&chunk[..take]);
+        chunk = &chunk[take..];
+        while !chunk.is_empty() {
+            let take = (TAIL_BYTES - next).min(chunk.len());
+            tail[next..next + take].copy_from_slice(&chunk[..take]);
+            next = (next + take) % TAIL_BYTES;
+            chunk = &chunk[take..];
+            truncated = true;
+        }
+    }
+    if truncated {
+        // Preserve early context and the final diagnostics without retaining the full log.
+        tail.rotate_left(next);
+        head.extend_from_slice(b"\n[... output omitted ...]\n");
+    }
+    head.extend_from_slice(&tail);
+    head
+}
+
 fn run_process(
     executable: &Path,
     args: &[String],
@@ -644,18 +685,10 @@ fn run_process(
         .stderr(Stdio::piped());
     command.envs(env);
     let mut child = command.spawn().map_err(|error| error.to_string())?;
-    let mut stdout = child.stdout.take().expect("stdout is piped");
-    let mut stderr = child.stderr.take().expect("stderr is piped");
-    let stdout_reader = thread::spawn(move || {
-        let mut output = Vec::new();
-        let _ = stdout.read_to_end(&mut output);
-        output
-    });
-    let stderr_reader = thread::spawn(move || {
-        let mut output = Vec::new();
-        let _ = stderr.read_to_end(&mut output);
-        output
-    });
+    let stdout = child.stdout.take().expect("stdout is piped");
+    let stderr = child.stderr.take().expect("stderr is piped");
+    let stdout_reader = thread::spawn(move || read_process_output(stdout));
+    let stderr_reader = thread::spawn(move || read_process_output(stderr));
     let started = Instant::now();
     let status = loop {
         match child.try_wait().map_err(|error| error.to_string())? {
@@ -668,7 +701,7 @@ fn run_process(
                     BUILD_TIMEOUT.as_secs() / 60
                 ));
             }
-            None => thread::sleep(Duration::from_millis(100)),
+            None => thread::sleep(PROCESS_POLL_INTERVAL),
         }
     };
     let output = stdout_reader.join().unwrap_or_default();
@@ -737,7 +770,11 @@ fn compile_with_engine(
     if !existing.is_empty() {
         search.push(existing);
     }
-    let mut env = HashMap::from([("BIBINPUTS".to_owned(), format!("{}:", search.join(":")))]);
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let mut env = HashMap::from([(
+        "BIBINPUTS".to_owned(),
+        format!("{}{separator}", search.join(separator)),
+    )]);
     let bundled_cache = if engine == LatexEngine::Tectonic {
         std::env::var_os("OVENBIRD_TECTONIC_CACHE_SEED").map(PathBuf::from)
     } else {
@@ -904,11 +941,33 @@ pub fn external_pdf_viewer(path: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use super::{compile_error_line, run_process};
+    #[cfg(unix)]
     use std::collections::HashMap;
     use std::fs;
     use std::path::Path;
 
+    #[test]
+    fn process_output_keeps_both_ends_of_large_logs() {
+        let output = (0..400 * 1024)
+            .map(|index| (index % 251) as u8)
+            .collect::<Vec<_>>();
+        let captured = super::read_process_output(output.as_slice());
+
+        assert!(captured.starts_with(&output[..64 * 1024]));
+        assert!(captured.ends_with(&output[output.len() - 256 * 1024..]));
+        assert!(captured.len() < output.len());
+        assert!(captured
+            .windows(b"[... output omitted ...]".len())
+            .any(|window| { window == b"[... output omitted ...]" }));
+        assert_eq!(
+            super::read_process_output(b"short log".as_slice()),
+            b"short log"
+        );
+    }
+
+    #[cfg(unix)]
     #[test]
     fn process_error_keeps_source_line_when_stderr_also_has_output() {
         let args = [
