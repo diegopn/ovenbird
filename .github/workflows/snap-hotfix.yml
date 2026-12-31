@@ -43,6 +43,13 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$version"
       - uses: snapcore/action-build@v1
         id: snapcraft
+      - name: Test installed Snap under strict confinement
+        env:
+          SNAP_PACKAGE: ${{ steps.snapcraft.outputs.snap }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool dbus-x11 libglib2.0-bin
+          sh packaging/snap/smoke-test.sh "$SNAP_PACKAGE"
       - uses: actions/upload-artifact@v7
         with:
           name: snap-hotfix-${{ matrix.arch }}
