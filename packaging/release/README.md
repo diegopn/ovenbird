@@ -67,19 +67,22 @@ descreve os requisitos.
 
 ## Versões e recuperação
 
-O fluxo usa o major e o minor de `Cargo.toml` e o número da execução como
-patch. Não cria commits de versão. Por exemplo, a execução 42 da série
-`0.8` gera `0.8.42`. O MSIX usa `1.8.42.0`, pois a Store reserva o
-quarto componente e exige um major diferente de zero. Ao mudar de série,
-a combinação de major e minor precisa avançar. O fluxo recusa versões fora dos limites
-do MSIX ou anteriores à última release.
+O fluxo usa a versão completa de `Cargo.toml`. Para publicar uma versão nova,
+atualize o arquivo junto com `Cargo.lock`, `meson.build` e o AppStream. Merges
+que mantêm a versão já publicada executam as verificações sem criar outra release.
+O MSIX usa `1.8.5.0` para a versão `0.8.5`, pois a Store reserva o quarto
+componente e exige um major diferente de zero. O fluxo recusa versões fora dos
+limites do MSIX ou anteriores à última release.
 
 Se já houver um MSIX publicado, confira se a primeira versão gerada supera
 a versão existente no Partner Center.
 
-Em caso de falha parcial, use **Re-run failed jobs** na execução original.
-O fluxo impede que uma release antiga substitua a atual. Uma execução completa
-de uma release já publicada é recusada para preservar seus pacotes.
+Em caso de falha parcial, execute novamente apenas o job necessário na execução
+original. Para atualizar só a ficha da Snap Store, execute **Publish existing release
+to Snap Store** com a tag atual e `metadata_only` ativado. Para reconstruir os
+MSIX de uma tag existente, use **Windows packages** com a tag, a versão e a
+identidade do Partner Center. Essas ações não criam uma release no GitHub.
+O fluxo impede que uma release antiga substitua a atual.
 Verifique a certificação no Partner Center e os resultados do envio ao
 FlatPark quando uma loja rejeitar um pacote. Credenciais expiradas precisam
 ser renovadas.

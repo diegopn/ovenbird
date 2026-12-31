@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -87,6 +88,22 @@ class SnapMetadataTests(unittest.TestCase):
 
         snap_metadata.publish(ROOT, "test", send)
         self.assertEqual([len(args) for _, args in calls], [0, 0, 2, 0])
+
+    def test_refreshes_expired_credentials_once(self):
+        with patch.object(snap_metadata, "authorization", side_effect=lambda value: value), \
+             patch.object(snap_metadata, "refresh_credentials", return_value="fresh") as refresh, \
+             patch.object(snap_metadata, "publish", side_effect=[snap_metadata.AuthenticationRequired(), None]) as publish:
+            snap_metadata.publish_with_refresh(ROOT, "original")
+        refresh.assert_called_once_with("original")
+        self.assertEqual([call.args for call in publish.call_args_list], [(ROOT, "original"), (ROOT, "fresh")])
+
+    def test_does_not_retry_other_errors(self):
+        with patch.object(snap_metadata, "authorization", return_value="auth"), \
+             patch.object(snap_metadata, "refresh_credentials") as refresh, \
+             patch.object(snap_metadata, "publish", side_effect=ValueError("conflict")):
+            with self.assertRaisesRegex(ValueError, "conflict"):
+                snap_metadata.publish_with_refresh(ROOT, "original")
+        refresh.assert_not_called()
 
     def test_conflicts_are_reported_without_a_forced_retry(self):
         calls = []

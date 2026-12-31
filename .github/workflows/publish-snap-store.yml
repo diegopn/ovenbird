@@ -14,8 +14,13 @@ on:
       tag:
         description: GitHub release tag containing the Snap packages
         required: true
-        default: v0.7.0
+        default: v0.8.5
         type: string
+      metadata_only:
+        description: Update the listing without uploading new revisions
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -26,7 +31,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.metadata_only)
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +67,7 @@ jobs:
 
   metadata:
     needs: publish
-    if: github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && (needs.publish.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.metadata_only))
     runs-on: ubuntu-24.04
     steps:
       - name: Check release is still current
@@ -75,7 +80,11 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
           ref: refs/tags/${{ inputs.tag }}
+          path: release-source
           persist-credentials: false
       - name: Download amd64 package for metadata
         env:
@@ -102,4 +111,4 @@ jobs:
           sudo apt-get install -y python3-pymacaroons
           # The repository owns the Store listing, including its icon.
           snapcraft upload-metadata --force dist/*.snap
-          /usr/bin/python3 packaging/snap/publish_metadata.py
+          /usr/bin/python3 packaging/snap/publish_metadata.py --root release-source
