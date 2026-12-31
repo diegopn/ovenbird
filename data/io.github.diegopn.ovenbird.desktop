@@ -1,10 +1,10 @@
 [Desktop Entry]
 Name=Ovenbird
-Comment=LaTeX editor and bibliography manager for GNOME
-Comment[pt_BR]=Editor LaTeX e gerenciador de bibliografia
-Comment[es]=Editor de LaTeX y gestor de bibliografía
-Comment[fr]=Éditeur LaTeX et gestionnaire de bibliographie
-Comment[it]=Editor LaTeX e gestione bibliografica
+Comment=LaTeX editor and BibTeX reference manager
+Comment[pt_BR]=Editor LaTeX e gerenciador de referências BibTeX
+Comment[es]=Editor de LaTeX y gestor de referencias BibTeX
+Comment[fr]=Éditeur LaTeX et gestionnaire de références BibTeX
+Comment[it]=Editor LaTeX e gestore di riferimenti BibTeX
 Exec=ovenbird %f
 Icon=io.github.diegopn.ovenbird
 Terminal=false
@@ -12,6 +12,8 @@ Type=Application
 Categories=Office;Publishing;
 MimeType=text/x-tex;application/x-bibtex;
 StartupNotify=true
-Keywords=LaTeX;TeX;BibTeX;Bibliography;Writing;
-Keywords[pt_BR]=LaTeX;TeX;BibTeX;Bibliografia;Escrita;
-Keywords[es]=LaTeX;TeX;BibTeX;Bibliografía;Escritura;
+Keywords=LaTeX editor;TeX;BibTeX;Bibliography;Academic writing;Citations;PDF preview;
+Keywords[pt_BR]=Editor LaTeX;TeX;BibTeX;Bibliografia;Escrita acadêmica;Citações;Prévia de PDF;
+Keywords[es]=Editor LaTeX;TeX;BibTeX;Bibliografía;Escritura académica;Citas;Vista previa de PDF;
+Keywords[fr]=Éditeur LaTeX;TeX;BibTeX;Bibliographie;Rédaction universitaire;Citations;Aperçu PDF;
+Keywords[it]=Editor LaTeX;TeX;BibTeX;Bibliografia;Scrittura accademica;Citazioni;Anteprima PDF;

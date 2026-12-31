@@ -3,14 +3,13 @@
 #![allow(deprecated)]
 
 use adw::prelude::*;
+use futures_channel::oneshot;
 use gtk::gio;
 use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::mpsc;
-use std::time::Duration;
 
 use crate::application_menu::ThemePreference;
 use crate::bibtex::{self, BibEntry, REFERENCE_TYPES};
@@ -65,6 +64,7 @@ struct ProjectState {
 }
 
 struct LibraryUiState {
+    author_reference_counts: RefCell<Option<HashMap<String, usize>>>,
     library_ready: Cell<bool>,
     library_loading: Cell<bool>,
     library_busy: Cell<bool>,
@@ -402,6 +402,7 @@ impl OvenbirdWindow {
                 project_files_scroll: sidebar_widgets.project_files_scroll,
             },
             library_ui: LibraryUiState {
+                author_reference_counts: RefCell::new(None),
                 library_ready: Cell::new(false),
                 library_loading: Cell::new(false),
                 library_busy: Cell::new(false),
@@ -881,33 +882,22 @@ mod file_dialog_folder_tests {
     }
 }
 
-fn poll_result<T: Send + 'static>(receiver: mpsc::Receiver<T>, callback: impl FnOnce(T) + 'static) {
-    poll_result_with_disconnect(receiver, callback, || {});
+fn receive_result<T: Send + 'static>(
+    receiver: oneshot::Receiver<T>,
+    callback: impl FnOnce(T) + 'static,
+) {
+    receive_result_with_disconnect(receiver, callback, || {});
 }
 
-fn poll_result_with_disconnect<T: Send + 'static>(
-    receiver: mpsc::Receiver<T>,
+fn receive_result_with_disconnect<T: Send + 'static>(
+    receiver: oneshot::Receiver<T>,
     callback: impl FnOnce(T) + 'static,
     on_disconnect: impl FnOnce() + 'static,
 ) {
-    let callback = Rc::new(RefCell::new(Some(callback)));
-    let on_disconnect = Rc::new(RefCell::new(Some(on_disconnect)));
-    glib::timeout_add_local(Duration::from_millis(120), move || {
-        match receiver.try_recv() {
-            Ok(result) => {
-                if let Some(callback) = callback.borrow_mut().take() {
-                    callback(result);
-                }
-                glib::ControlFlow::Break
-            }
-            Err(mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-            Err(mpsc::TryRecvError::Disconnected) => {
-                let on_disconnect = on_disconnect.borrow_mut().take();
-                if let Some(on_disconnect) = on_disconnect {
-                    on_disconnect();
-                }
-                glib::ControlFlow::Break
-            }
+    glib::MainContext::default().spawn_local(async move {
+        match receiver.await {
+            Ok(result) => callback(result),
+            Err(_) => on_disconnect(),
         }
     });
 }
@@ -921,6 +911,27 @@ mod sidebar_tests {
     #[test]
     fn main_header_and_sidebar_helpers_keep_widgets_attached() {
         adw::init().expect("GTK must initialize for sidebar tests");
+        crate::app::install_icon_resources();
+        let icons = gtk::IconTheme::new();
+        icons.set_search_path(&[]);
+        icons.set_resource_path(&[]);
+        icons.add_resource_path(crate::app::ICON_RESOURCE_PATH);
+        assert!(icons.has_icon("io.github.diegopn.ovenbird"));
+        assert!(icons.has_icon("io.github.diegopn.ovenbird-symbolic"));
+        for line in include_str!("../../../data/icons/fallback/icons.gresource.xml").lines() {
+            if let Some(path) = line
+                .trim()
+                .strip_prefix("<file>")
+                .and_then(|line| line.strip_suffix("</file>"))
+            {
+                let name = std::path::Path::new(path)
+                    .file_stem()
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                assert!(icons.has_icon(name), "missing bundled icon {name}");
+            }
+        }
 
         let pages = gtk::Stack::new();
         pages.add_named(

@@ -23,6 +23,8 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(identity.attrib["Version"], "1.7.0.0")
         self.assertEqual(identity.attrib["ProcessorArchitecture"], "x64")
         self.assertEqual(root.find("p:Properties/p:PublisherDisplayName", ns).text, 'A "B"')
+        visual = root.find(".//{http://schemas.microsoft.com/appx/manifest/uap/windows10}VisualElements")
+        self.assertEqual(visual.attrib["Description"], prepare.METADATA["summary"])
 
     def test_invalid_inputs_are_rejected(self):
         for identity, version, architecture in (
@@ -35,6 +37,8 @@ class ManifestTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     prepare.manifest(identity, "CN=Example", "Example", "Ovenbird",
                                      version, architecture)
+        with self.assertRaises(ValueError):
+            prepare.manifest("Valid.Name", "CN=Example", "Example", "Another name", "1.0.0", "x64")
 
     def test_missing_dependency_fails(self):
         with tempfile.TemporaryDirectory() as directory:

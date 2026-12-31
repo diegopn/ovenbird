@@ -122,18 +122,9 @@ impl LatexEditor {
         }
         self.stack.set_visible_child_name("code");
         self.source_buffer.set_text(text);
-        let projection = render_visual(
-            text,
-            &self.visual_buffer,
-            &self.visual_view,
-            &self.tags,
-            &self.runtime,
-        );
-        self.runtime.borrow_mut().visual_document = projection;
+        discard_visual(&self.visual_buffer, &self.runtime);
         self.source_buffer
             .place_cursor(&self.source_buffer.start_iter());
-        self.visual_buffer
-            .place_cursor(&self.visual_buffer.start_iter());
         self.runtime.borrow_mut().synchronizing = false;
         self.runtime.borrow_mut().history = EditorHistory::new(snapshot(
             &self.source_buffer,
@@ -237,6 +228,9 @@ impl LatexEditor {
             runtime.visual_cursor_after_edit = None;
         }
         self.runtime.borrow_mut().mode = mode;
+        if mode == EditorMode::Code {
+            discard_visual(&self.visual_buffer, &self.runtime);
+        }
         self.stack.set_visible_child_name(match mode {
             EditorMode::Code => "code",
             EditorMode::Visual => "visual",

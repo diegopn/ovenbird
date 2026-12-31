@@ -60,4 +60,13 @@ mod tests {
         assert!(entry_matches_search(&entry, "  "));
         assert!(!entry_matches_search(&entry, "missing"));
     }
+
+    #[test]
+    fn search_matches_decoded_tex_and_plain_unicode() {
+        let mut entry = BibEntry::new("article", "key");
+        entry.set("title", r"{R\'esum\'e} and ciência");
+        assert!(entry_matches_search(&entry, "résumé"));
+        assert!(entry_matches_search(&entry, "CIÊNCIA"));
+        assert_eq!(entry.get("TITLE"), r"{R\'esum\'e} and ciência");
+    }
 }

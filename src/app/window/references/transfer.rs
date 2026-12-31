@@ -112,7 +112,7 @@ pub(in crate::app::window) fn import_bibtex(state: Rc<State>) {
         "Import",
         None,
         |state, path| {
-            let (sender, receiver) = mpsc::channel();
+            let (sender, receiver) = oneshot::channel();
             std::thread::spawn(move || {
                 let result = std::fs::read_to_string(&path)
                     .map_err(|error| error.to_string())
@@ -121,7 +121,7 @@ pub(in crate::app::window) fn import_bibtex(state: Rc<State>) {
                     });
                 let _ = sender.send(result);
             });
-            poll_result(receiver, move |result| match result {
+            receive_result(receiver, move |result| match result {
                 Ok(imported) => {
                     if !library_is_ready(&state) {
                         return;
@@ -155,12 +155,12 @@ pub(in crate::app::window) fn export_bibtex(state: Rc<State>) {
         Some("export_bibitex_ovenbird.bib"),
         |state, path| {
             let source = bibtex::serialize_bibtex(&state.library.borrow().bibliography);
-            let (sender, receiver) = mpsc::channel();
+            let (sender, receiver) = oneshot::channel();
             std::thread::spawn(move || {
                 let result = std::fs::write(path, source).map_err(|error| error.to_string());
                 let _ = sender.send(result);
             });
-            poll_result(receiver, move |result| match result {
+            receive_result(receiver, move |result| match result {
                 Ok(()) => show_toast(&state, &tr("BibTeX exported")),
                 Err(error) => show_toast(
                     &state,

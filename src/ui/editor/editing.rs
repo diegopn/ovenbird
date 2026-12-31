@@ -321,7 +321,7 @@ impl LatexEditor {
             self.runtime.borrow_mut().visual_refresh_pending = false;
             self.runtime.borrow_mut().visual_cursor_after_edit = None;
             self.runtime.borrow_mut().visual_entry_cursor = None;
-            let visual_length = character_count(&buffer_text(&self.visual_buffer));
+            let visual_length = self.visual_buffer.char_count().max(0) as usize;
             self.visual_buffer.place_cursor(
                 &self
                     .visual_buffer
@@ -334,7 +334,7 @@ impl LatexEditor {
             &self.runtime,
             &self.source_buffer,
             &self.visual_buffer,
-            &updated,
+            updated,
             group,
         );
         notify_history(&self.runtime, &self.history_callback);

@@ -3,6 +3,9 @@ use super::*;
 /// Converts common BibTeX/LaTeX text accents to readable Unicode for display.
 /// The stored BibTeX values remain unchanged for editing and export.
 pub fn display_bibtex_text(value: &str) -> String {
+    if !value.contains(['{', '\\']) {
+        return value.to_owned();
+    }
     let characters = value.chars().collect::<Vec<_>>();
     let mut index = 0;
     decode_tex_display(&characters, &mut index, false)

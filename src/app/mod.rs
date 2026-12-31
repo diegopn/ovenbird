@@ -6,6 +6,16 @@ mod libpanel;
 mod runtime;
 mod window;
 
+const ICON_RESOURCE_PATH: &str = "/io/github/diegopn/ovenbird/icons";
+
+fn install_icon_resources() {
+    gio::resources_register_include!("ovenbird-icons.gresource")
+        .expect("could not register the icon resources");
+    if let Some(display) = gtk::gdk::Display::default() {
+        gtk::IconTheme::for_display(&display).add_resource_path(ICON_RESOURCE_PATH);
+    }
+}
+
 #[link(name = "gtk-4")]
 unsafe extern "C" {
     fn gtk_style_context_add_provider_for_display(
@@ -67,6 +77,7 @@ pub fn run() -> glib::ExitCode {
         }
     });
     application.connect_startup(|application| {
+        install_icon_resources();
         libpanel::initialize();
         install_css();
         application.set_accels_for_action("win.new-project", &["<Primary><Alt>n"]);

@@ -177,12 +177,17 @@ pub(in crate::app::window) fn prompt_project_name(state: &Rc<State>, parent: &Pa
                 .copied()
         };
         if let Some(template) = template {
-            let receiver = crate::templates::create_project_async(
-                template,
-                parent.clone(),
-                project_name.clone(),
-                template_resource_root(),
-            );
+            let (sender, receiver) = oneshot::channel();
+            let parent = parent.clone();
+            let resource_root = template_resource_root();
+            std::thread::spawn(move || {
+                let _ = sender.send(crate::templates::create_project(
+                    template,
+                    &parent,
+                    &project_name,
+                    &resource_root,
+                ));
+            });
             dialog.close();
             let progress = gtk::Dialog::builder()
                 .title(tr("Creating project"))
@@ -206,7 +211,7 @@ pub(in crate::app::window) fn prompt_project_name(state: &Rc<State>, parent: &Pa
             progress.present();
             state2.editor_ui.status.set_label(&tr("Creating project…"));
             let state_for_result = state2.clone();
-            poll_result(receiver, move |result| {
+            receive_result(receiver, move |result| {
                 progress.close();
                 state_for_result.editor_ui.status.set_label(&tr("Ready"));
                 match result {
@@ -229,7 +234,7 @@ pub(in crate::app::window) fn prompt_project_name(state: &Rc<State>, parent: &Pa
         let folder = parent.join(&project_name);
         let folder_for_worker = folder.clone();
         let source = LatexEditor::new_document_text();
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = oneshot::channel();
         std::thread::spawn(move || {
             let result = std::fs::create_dir(&folder_for_worker)
                 .map_err(|error| error.to_string())
@@ -252,7 +257,7 @@ pub(in crate::app::window) fn prompt_project_name(state: &Rc<State>, parent: &Pa
         });
         let dialog_for_result = dialog.clone();
         let state_for_result = state2.clone();
-        poll_result(receiver, move |result| match result {
+        receive_result(receiver, move |result| match result {
             Ok((folder, main)) => {
                 state_for_result
                     .project

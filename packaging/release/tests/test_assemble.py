@@ -55,6 +55,28 @@ class AssemblyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "version"):
                 assemble.collect(root, root / "out", "0.8.42")
 
+    def test_rejects_a_package_from_another_architecture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifact = root / "ovenbird-deb-amd64"
+            artifact.mkdir()
+            (artifact / "ovenbird_0.8.42_arm64.deb").touch()
+            with self.assertRaisesRegex(ValueError, "architecture"):
+                assemble.collect(root, root / "out", "0.8.42")
+
+    def test_debug_rpm_cannot_replace_the_main_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for arch in ("amd64", "arm64"):
+                artifact = root / f"ovenbird-deb-{arch}"
+                artifact.mkdir()
+                (artifact / f"ovenbird_0.8.42_{arch}.deb").touch()
+            artifact = root / "ovenbird-rpm-x86_64"
+            artifact.mkdir()
+            (artifact / "ovenbird-debuginfo-0.8.42-1.fc44.x86_64.rpm").touch()
+            with self.assertRaisesRegex(ValueError, "Main RPM"):
+                assemble.collect(root, root / "out", "0.8.42")
+
 
 if __name__ == "__main__":
     unittest.main()

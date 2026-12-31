@@ -20,12 +20,16 @@ class StampTests(unittest.TestCase):
                 "project('ovenbird', 'rust', version: '0.8.0', meson_version: '>= 1.2.0')\n")
             (root / "data").mkdir()
             (root / "data/io.github.diegopn.ovenbird.metainfo.xml").write_text(
+                'https://raw.githubusercontent.com/diegopn/ovenbird/develop/data/screenshots/store/editor.png\n'
                 '  <releases>\n    <release version="0.8.0" date="2026-12-29"/>\n  </releases>')
-            stamp.stamp(root, "0.8.42", b"public key")
+            revision = "a" * 40
+            stamp.stamp(root, "0.8.42", b"public key", revision=revision)
             self.assertIn('version = "0.8.42"', (root / "Cargo.toml").read_text())
             self.assertIn('name = "other"\nversion = "0.8.0"', (root / "Cargo.lock").read_text())
             self.assertIn("version: '0.8.42'", (root / "meson.build").read_text())
             self.assertIn('version="0.8.42"', (
+                root / "data/io.github.diegopn.ovenbird.metainfo.xml").read_text())
+            self.assertIn(f"/ovenbird/{revision}/data/screenshots/", (
                 root / "data/io.github.diegopn.ovenbird.metainfo.xml").read_text())
             repo = root / "packaging/linux-repository"
             self.assertEqual((repo / "ovenbird.asc").read_bytes(), b"public key")
@@ -37,6 +41,10 @@ class StampTests(unittest.TestCase):
         for version in ("0.8.65536", "0.8.1-beta", "65535.0.1", "0.8"):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 stamp.stamp(Path("missing"), version)
+
+    def test_rejects_invalid_revision_before_writing(self):
+        with self.assertRaises(ValueError):
+            stamp.stamp(Path("missing"), "0.8.0", revision="develop")
 
 
 if __name__ == "__main__":

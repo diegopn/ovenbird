@@ -151,28 +151,37 @@ impl LatexEditor {
         };
         self.runtime.borrow_mut().synchronizing = true;
         self.source_buffer.set_text(&state.source);
-        let projection = render_visual(
-            &state.source,
-            &self.visual_buffer,
-            &self.visual_view,
-            &self.tags,
-            &self.runtime,
-        );
+        let visual_mode = self.mode() == EditorMode::Visual;
+        let projection = if visual_mode {
+            render_visual(
+                &state.source,
+                &self.visual_buffer,
+                &self.visual_view,
+                &self.tags,
+                &self.runtime,
+            )
+        } else {
+            discard_visual(&self.visual_buffer, &self.runtime);
+            None
+        };
+        let source_length = self.source_buffer.char_count().max(0) as usize;
         self.source_buffer.place_cursor(
             &self
                 .source_buffer
-                .iter_at_offset(state.source_cursor.min(character_count(&state.source)) as i32),
+                .iter_at_offset(state.source_cursor.min(source_length) as i32),
         );
-        let cursor = if state.mode == EditorMode::Visual {
-            state.visual_cursor
-        } else {
-            projection.as_ref().map_or(0, |projection| {
-                visual_offset_for_source(&state.source, projection, state.source_cursor)
-            })
-        };
-        let length = character_count(&buffer_text(&self.visual_buffer));
-        self.visual_buffer
-            .place_cursor(&self.visual_buffer.iter_at_offset(cursor.min(length) as i32));
+        if visual_mode {
+            let cursor = if state.mode == EditorMode::Visual {
+                state.visual_cursor
+            } else {
+                projection.as_ref().map_or(0, |projection| {
+                    visual_offset_for_source(&state.source, projection, state.source_cursor)
+                })
+            };
+            let length = self.visual_buffer.char_count().max(0) as usize;
+            self.visual_buffer
+                .place_cursor(&self.visual_buffer.iter_at_offset(cursor.min(length) as i32));
+        }
         let mut runtime = self.runtime.borrow_mut();
         runtime.visual_document = projection;
         runtime.visual_refresh_pending = false;

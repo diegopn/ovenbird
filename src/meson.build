@@ -105,6 +105,16 @@ rust_sources = files(
   '../cargo-cache/CACHE_VERSION',
 )
 
+data_dir = meson.project_source_root() / 'data'
+icon_dir = data_dir / 'icons' / 'fallback'
+icon_manifest = icon_dir / 'icons.gresource.xml'
+configure_file(input: icon_manifest, output: 'ovenbird-icons.gresource.xml', copy: true)
+icon_sources = run_command(
+  find_program('glib-compile-resources'), '--generate-dependencies',
+  '--sourcedir=' + icon_dir, '--sourcedir=' + data_dir,
+  icon_manifest, check: true,
+).stdout().strip().split('\n')
+
 cargo_profile = 'debug'
 cargo_profile_args = ''
 cargo_feature_args = ''
@@ -140,7 +150,7 @@ cp "$CARGO_TARGET_DIR/$OVENBIRD_PROFILE/ovenbird" "@OUTPUT@"
 
 ovenbird_binary = custom_target(
   'ovenbird-rust',
-  input: rust_sources,
+  input: rust_sources + [icon_manifest] + icon_sources,
   output: 'ovenbird',
   command: [shell, '-c', cargo_build_script],
   env: {

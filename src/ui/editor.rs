@@ -113,6 +113,41 @@ mod tests {
         editor
     }
 
+    fn code_mode_defers_visual_projection_and_history_notifications() {
+        let source = "\\begin{document}\noriginal\n\\end{document}";
+        let editor = editor_with_text(source);
+        assert!(editor.runtime.borrow().visual_document.is_none());
+        assert_eq!(editor.visual_buffer.char_count(), 0);
+
+        let notifications = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = notifications.clone();
+        editor.set_history_changed(move |_, _| count.set(count.get() + 1));
+        let offset = source.find("original").unwrap() as i32;
+        let mut cursor = editor.source_buffer.iter_at_offset(offset);
+        editor.source_buffer.insert(&mut cursor, "a");
+        let mut cursor = editor.source_buffer.iter_at_offset(offset + 1);
+        editor.source_buffer.insert(&mut cursor, "b");
+        assert_eq!(notifications.get(), 2);
+        assert!(editor.runtime.borrow().visual_document.is_none());
+
+        let edited = editor.text();
+        editor.undo();
+        assert!(editor.runtime.borrow().visual_document.is_none());
+        assert_eq!(editor.visual_buffer.char_count(), 0);
+        editor.redo();
+        assert_eq!(editor.text(), edited);
+        assert_eq!(editor.visual_buffer.char_count(), 0);
+
+        editor.set_mode(EditorMode::Visual);
+        assert!(super::buffer_text(&editor.visual_buffer).contains("aboriginal"));
+        assert!(editor.runtime.borrow().visual_document.is_some());
+        editor.set_mode(EditorMode::Code);
+        assert!(editor.runtime.borrow().visual_document.is_none());
+        assert_eq!(editor.visual_buffer.char_count(), 0);
+        editor.set_mode(EditorMode::Visual);
+        assert!(super::buffer_text(&editor.visual_buffer).contains("aboriginal"));
+    }
+
     fn visual_edits_preserve_source_and_history() {
         let source = "\\documentclass{article}\n\\begin{document}\n\\section[Short]{Introdução}\nCafé \\textbf{forte} % nota\n\\custom[opt]{x}\n\\end{document}\n";
         let editor = editor_with_text(source);
@@ -285,6 +320,7 @@ mod tests {
     fn editor_interactions_preserve_search_mode_and_indentation_behavior() {
         gtk::init().expect("GTK must initialize for editor tests");
 
+        code_mode_defers_visual_projection_and_history_notifications();
         visual_edits_preserve_source_and_history();
         visual_toolbar_preserves_source();
         visual_selection_actions_preserve_latex();
@@ -341,8 +377,8 @@ mod tests {
                 true,
             )
             .to_string();
-        assert!(visual_text.contains("original"));
-        assert!(!visual_text.contains("edited"));
+        assert!(visual_text.is_empty());
+        assert!(editor.runtime.borrow().visual_document.is_none());
 
         editor.set_mode(EditorMode::Visual);
 

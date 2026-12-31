@@ -17,7 +17,6 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       store_version: ${{ steps.plan.outputs.store_version }}
       repository_key: ${{ steps.plan.outputs.repository_key }}
-      store_ready: ${{ steps.plan.outputs.store_ready }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,26 +25,24 @@ jobs:
         id: plan
         env:
           SIGNING_KEY: ${{ secrets.LINUX_REPOSITORY_SIGNING_KEY }}
+          SNAP_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          FLATPARK_TOKEN: ${{ secrets.FLATPARK_CATALOG_TOKEN }}
           STORE_TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
           STORE_CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
           STORE_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
-          STORE_SELLER: ${{ secrets.SELLER_ID }}
           STORE_PRODUCT: ${{ vars.MSSTORE_PRODUCT_ID }}
           STORE_IDENTITY: ${{ vars.MSSTORE_PACKAGE_IDENTITY }}
           STORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
           STORE_DISPLAY: ${{ vars.MSSTORE_PUBLISHER_DISPLAY }}
         run: |
           set -euo pipefail
-          test -n "$SIGNING_KEY" || { echo "::error::Missing LINUX_REPOSITORY_SIGNING_KEY"; exit 1; }
-          store_ready=true
-          for name in STORE_TENANT STORE_CLIENT STORE_SECRET STORE_SELLER \
+          for name in SIGNING_KEY SNAP_CREDENTIALS FLATPARK_TOKEN STORE_TENANT STORE_CLIENT STORE_SECRET \
             STORE_PRODUCT STORE_IDENTITY STORE_PUBLISHER STORE_DISPLAY; do
-            if [ -z "${!name}" ]; then store_ready=false; fi
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing publishing configuration: $name"
+              exit 1
+            fi
           done
-          echo "store_ready=$store_ready" >> "$GITHUB_OUTPUT"
-          if [ "$store_ready" = false ]; then
-            echo "::warning::Microsoft Store configuration is incomplete; its publication is skipped."
-          fi
           export GNUPGHOME
           GNUPGHOME=$(mktemp -d)
           trap 'rm -rf "$GNUPGHOME"' EXIT
@@ -99,7 +96,7 @@ jobs:
     uses: ./.github/workflows/windows.yml
     with:
       version: ${{ needs.plan.outputs.version }}
-      store_ready: ${{ needs.plan.outputs.store_ready }}
+      store_ready: 'true'
 
   prepare:
     needs: [plan, quality, deb, rpm, snap, windows]
@@ -120,7 +117,6 @@ jobs:
         env:
           SIGNING_KEY: ${{ secrets.LINUX_REPOSITORY_SIGNING_KEY }}
           VERSION: ${{ needs.plan.outputs.version }}
-          STORE_READY: ${{ needs.plan.outputs.store_ready }}
         run: |
           set -euo pipefail
           export GNUPGHOME
@@ -128,9 +124,7 @@ jobs:
           trap 'rm -rf "$GNUPGHOME"' EXIT
           chmod 700 "$GNUPGHOME"
           printf '%s' "$SIGNING_KEY" | gpg --batch --import
-          args=()
-          if [ "$STORE_READY" = true ]; then args+=(--require-store); fi
-          python3 packaging/release/assemble.py incoming release-assets "$VERSION" "${args[@]}"
+          python3 packaging/release/assemble.py incoming release-assets "$VERSION" --require-store
           mkdir public
           bash packaging/release/repositories.sh release-assets public
           cp public/ovenbird-signing-key.asc release-assets/
@@ -205,9 +199,11 @@ jobs:
 
   microsoft-store:
     needs: [plan, release]
-    if: needs.plan.outputs.store_ready == 'true'
     runs-on: windows-2022
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Check release is still current
         shell: pwsh
         env:
@@ -237,22 +233,15 @@ jobs:
           $bundle = Join-Path $env:RUNNER_TEMP 'Ovenbird.msixbundle'
           & $makeappx.FullName bundle /d (Resolve-Path store-packages).Path /p $bundle /bv $env:STORE_VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $zip = Join-Path $env:RUNNER_TEMP 'Ovenbird.zip'
-          Compress-Archive -Path $bundle -DestinationPath $zip
-          Move-Item $zip (Join-Path $env:RUNNER_TEMP 'Ovenbird.msixupload')
-      - name: Install Store CLI
-        uses: microsoft/microsoft-store-apppublisher@v1.1
       - name: Submit to Microsoft Store
         shell: pwsh
         env:
           TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
           CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
-          SELLER: ${{ secrets.SELLER_ID }}
           PRODUCT: ${{ vars.MSSTORE_PRODUCT_ID }}
+          STORE_VERSION: ${{ needs.plan.outputs.store_version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:CLIENT_SECRET
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          msstore publish $env:RUNNER_TEMP --inputFile (Join-Path $env:RUNNER_TEMP 'Ovenbird.msixupload') --appId $env:PRODUCT --replacePackages
+          python packaging/msix/publish.py --bundle (Join-Path $env:RUNNER_TEMP 'Ovenbird.msixbundle') --version $env:STORE_VERSION --publish
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

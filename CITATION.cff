@@ -7,7 +7,7 @@ authors:
     email: "diego@teologico.club"
     orcid: "https://orcid.org/0009-0008-6487-9890"
     website: "https://diegopn.github.io/"
-abstract: "Ovenbird is a native GNOME LaTeX editor with source and visual editing, PDF previews and a local BibTeX bibliography manager. Open a project folder to organize files, compile documents and insert citations from your library."
+abstract: "Ovenbird is a desktop LaTeX editor and local BibTeX reference manager for papers, theses and technical documents. Open a project folder to edit .tex files, organize supporting files and preview compiled PDFs."
 type: software
 license: "GPL-3.0-or-later"
 version: "0.8.0"

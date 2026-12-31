@@ -19,6 +19,9 @@ impl BibEntry {
     }
 
     pub fn get(&self, field: &str) -> &str {
+        if !field.bytes().any(|byte| byte.is_ascii_uppercase()) {
+            return self.fields.get(field).map(String::as_str).unwrap_or("");
+        }
         self.fields
             .get(&field.to_ascii_lowercase())
             .map(String::as_str)
@@ -43,7 +46,8 @@ pub fn entry_matches_search_normalized(entry: &BibEntry, query: &str) -> bool {
         || entry.fields.iter().any(|(name, value)| {
             name.to_lowercase().contains(query)
                 || value.to_lowercase().contains(query)
-                || display_bibtex_text(value).to_lowercase().contains(query)
+                || (value.contains(['{', '\\'])
+                    && display_bibtex_text(value).to_lowercase().contains(query))
         })
 }
 

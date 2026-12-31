@@ -57,7 +57,7 @@ pub(in crate::app::window) fn sorted_reference_values(
         .collect::<HashSet<_>>()
         .into_iter()
         .collect::<Vec<_>>();
-    values.sort_by_key(|value| value.to_lowercase());
+    values.sort_by_cached_key(|value| value.to_lowercase());
     values
 }
 
@@ -107,35 +107,58 @@ pub(in crate::app::window) fn reference_matches_filters(
     reference_matches_filters_with_type(entry, &filters)
 }
 
+#[cfg(test)]
 pub(in crate::app::window) fn reference_matches_filters_with_type(
     entry: &BibEntry,
     filters: &ReferenceFilterSelection<'_>,
 ) -> bool {
-    let author_matches = filters.author.is_none_or(|selected| {
-        let selected_identity = author_selection_identity(selected);
-        reference_authors(entry).iter().any(|candidate| {
-            let candidate_identity = author_selection_identity(candidate);
-            candidate_identity == selected_identity
-                || filters.author_profiles.iter().any(|profile| {
-                    author_selection_identity(&profile.citation_name) == candidate_identity
-                        && author_selection_identity(&profile.full_name) == selected_identity
-                })
-        })
-    });
+    matches_reference_filters(entry, filters, &matching_author_identities(filters))
+}
+
+fn matching_author_identities(filters: &ReferenceFilterSelection<'_>) -> Option<HashSet<String>> {
+    let selected = author_selection_identity(filters.author?);
+    let mut identities = HashSet::from([selected.clone()]);
+    identities.extend(
+        filters
+            .author_profiles
+            .iter()
+            .filter(|profile| author_selection_identity(&profile.full_name) == selected)
+            .map(|profile| author_selection_identity(&profile.citation_name)),
+    );
+    Some(identities)
+}
+
+fn matches_reference_filters(
+    entry: &BibEntry,
+    filters: &ReferenceFilterSelection<'_>,
+    authors: &Option<HashSet<String>>,
+) -> bool {
     let year_matches = filters.year.is_none_or(|selected| {
         reference_year(entry).is_some_and(|candidate| candidate.eq_ignore_ascii_case(selected))
-    });
-    let tag_matches = filters.tag.is_none_or(|selected| {
-        reference_tags(entry)
-            .iter()
-            .any(|candidate| candidate.eq_ignore_ascii_case(selected))
     });
     let kind_matches = filters.kind.is_none_or(|selected| {
         bibtex::reference_type_label(&entry.entry_type).eq_ignore_ascii_case(selected)
     });
-    author_matches && year_matches && tag_matches && kind_matches
+    let tag_matches = filters.tag.is_none_or(|selected| {
+        ["keywords", "tags"].into_iter().any(|field| {
+            entry
+                .get(field)
+                .split([',', ';'])
+                .map(str::trim)
+                .any(|tag| !tag.is_empty() && tag.eq_ignore_ascii_case(selected))
+        })
+    });
+    year_matches
+        && kind_matches
+        && tag_matches
+        && authors.as_ref().is_none_or(|identities| {
+            reference_authors(entry)
+                .iter()
+                .any(|candidate| identities.contains(&author_selection_identity(candidate)))
+        })
 }
 
+#[cfg(test)]
 pub(in crate::app::window) fn filtered_reference_entries(
     entries: &[BibEntry],
     search: &str,
@@ -143,23 +166,37 @@ pub(in crate::app::window) fn filtered_reference_entries(
     sort_by: u32,
     descending: bool,
 ) -> Vec<BibEntry> {
+    filtered_reference_entry_refs(entries, search, filters, sort_by, descending)
+        .into_iter()
+        .cloned()
+        .collect()
+}
+
+pub(in crate::app::window) fn filtered_reference_entry_refs<'a>(
+    entries: &'a [BibEntry],
+    search: &str,
+    filters: &ReferenceFilterSelection<'_>,
+    sort_by: u32,
+    descending: bool,
+) -> Vec<&'a BibEntry> {
     let search = search.trim().to_lowercase();
+    let authors = matching_author_identities(filters);
     let mut entries = entries
         .iter()
+        .filter(|entry| matches_reference_filters(entry, filters, &authors))
         .filter(|entry| bibtex::entry_matches_search_normalized(entry, &search))
-        .filter(|entry| reference_matches_filters_with_type(entry, filters))
-        .cloned()
         .collect::<Vec<_>>();
     sort_reference_entries(&mut entries, sort_by, descending);
     entries
 }
 
-pub(in crate::app::window) fn sort_reference_entries(
-    entries: &mut [BibEntry],
+pub(in crate::app::window) fn sort_reference_entries<T: std::borrow::Borrow<BibEntry>>(
+    entries: &mut [T],
     sort_by: u32,
     descending: bool,
 ) {
     entries.sort_by_cached_key(|entry| {
+        let entry = entry.borrow();
         let primary = match sort_by {
             1 => ReferenceSortPrimary::Text(reference_authors(entry).join(" ").to_lowercase()),
             2 => ReferenceSortPrimary::Year(
@@ -277,4 +314,31 @@ pub(in crate::app::window) fn set_reference_filter_options(
         .and_then(|value| options.iter().position(|option| option == &value))
         .unwrap_or(0);
     dropdown.set_selected(selected as u32);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn author_filter_matches_profile_full_name_and_citation_name() {
+        let mut matching = BibEntry::new("article", "match");
+        matching.set("author", "Doe, Jane and Smith, Alex");
+        let mut other = BibEntry::new("article", "other");
+        other.set("author", "Doe, John");
+        let profiles = [AuthorProfile::from_full_name("Jane Doe")];
+        for selected in ["Jane Doe", "Doe, Jane"] {
+            let filters = ReferenceFilterSelection {
+                author: Some(selected),
+                year: None,
+                tag: None,
+                kind: None,
+                author_profiles: &profiles,
+            };
+            let entries = [matching.clone(), other.clone()];
+            let found = filtered_reference_entry_refs(&entries, "", &filters, 0, false);
+            assert_eq!(found.len(), 1);
+            assert_eq!(found[0].key, "match");
+        }
+    }
 }

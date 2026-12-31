@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-template_root=/app/share/io.github.diegopn.ovenbird/templates/vendor
+template_root="$PWD/templates"
 cache_root=/app/share/ovenbird/tectonic-cache
 work_root=$(mktemp -d)
 trap 'rm -rf "$work_root"' EXIT HUP INT TERM

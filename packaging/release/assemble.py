@@ -18,13 +18,18 @@ def collect(source, destination, version, require_store=False):
     }
     files = {}
     for name, extensions in artifacts.items():
+        arch = name.rsplit("-", 1)[-1]
         for extension in extensions:
             matches = sorted((source / name).glob("*" + extension))
             if not matches or (extension != ".rpm" and len(matches) != 1):
                 raise ValueError(f"Missing or unexpected {extension} files in {name}")
+            if extension == ".rpm" and not any(p.name.startswith(f"ovenbird-{version}-") for p in matches):
+                raise ValueError(f"Main RPM missing from {name}")
             for path in matches:
                 if not re.search(r"(?<![0-9.])" + re.escape(version) + r"(?![0-9]|\.[0-9])", path.name):
                     raise ValueError(f"Unexpected version in {path.name}")
+                if not re.search(r"(?<![A-Za-z0-9])" + re.escape(arch) + r"(?![A-Za-z0-9])", path.name):
+                    raise ValueError(f"Unexpected architecture in {path.name}")
                 if path.name in files:
                     raise ValueError(f"Duplicate package {path.name}")
                 files[path.name] = path

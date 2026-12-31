@@ -171,14 +171,16 @@ impl LocalLibrary {
             serde_json::to_vec_pretty(&unique_tags(tags)).map_err(io::Error::other)?;
         encoded_tags.push(b'\n');
         atomic_write(&self.directory.join("tags.json"), &encoded_tags)?;
-        let mut authors = self
+        let authors = self
             .authors
             .iter()
             .map(|author| author.citation_name.clone())
-            .collect::<Vec<_>>();
-        for entry in &self.bibliography.entries {
-            authors.extend(crate::bibtex::split_bibtex_names(entry.get("author")));
-        }
+            .chain(
+                self.bibliography
+                    .entries
+                    .iter()
+                    .flat_map(|entry| crate::bibtex::split_bibtex_names(entry.get("author"))),
+            );
         let mut encoded_authors =
             serde_json::to_vec_pretty(&unique_authors(authors)).map_err(io::Error::other)?;
         encoded_authors.push(b'\n');
@@ -507,14 +509,15 @@ impl LocalLibrary {
                 self.bibliography.directives.push(directive);
             }
         }
+        let mut keys = self
+            .bibliography
+            .entries
+            .iter()
+            .map(|entry| entry.key.to_ascii_lowercase())
+            .collect::<HashSet<_>>();
         let mut count = 0;
         for entry in imported.entries {
-            if !self
-                .bibliography
-                .entries
-                .iter()
-                .any(|existing| existing.key.eq_ignore_ascii_case(&entry.key))
-            {
+            if keys.insert(entry.key.to_ascii_lowercase()) {
                 self.bibliography.entries.push(entry);
                 count += 1;
             }
@@ -543,12 +546,9 @@ fn split_tags(value: &str) -> Vec<String> {
 
 fn unique_tags(tags: Vec<String>) -> Vec<String> {
     let mut unique = Vec::new();
+    let mut seen = HashSet::new();
     for tag in tags.into_iter().map(|tag| tag.trim().to_owned()) {
-        if !tag.is_empty()
-            && !unique
-                .iter()
-                .any(|existing: &String| existing.eq_ignore_ascii_case(&tag))
-        {
+        if !tag.is_empty() && seen.insert(tag.to_ascii_lowercase()) {
             unique.push(tag);
         }
     }
@@ -575,20 +575,19 @@ fn author_identity(name: &str) -> String {
         .to_lowercase()
 }
 
-fn unique_authors(authors: Vec<String>) -> Vec<String> {
+fn unique_authors(authors: impl IntoIterator<Item = String>) -> Vec<String> {
     let mut unique = Vec::new();
-    for author in authors.into_iter().map(|author| author.trim().to_owned()) {
+    let mut seen = HashSet::new();
+    for mut author in authors {
+        if author.trim().len() != author.len() {
+            author = author.trim().to_owned();
+        }
         let identity = author_identity(&author);
-        if !identity.is_empty()
-            && !author.eq_ignore_ascii_case("others")
-            && !unique
-                .iter()
-                .any(|existing: &String| author_identity(existing) == identity)
-        {
+        if !identity.is_empty() && !author.eq_ignore_ascii_case("others") && seen.insert(identity) {
             unique.push(author);
         }
     }
-    unique.sort_by_key(|author| author_identity(author));
+    unique.sort_by_cached_key(|author| author_identity(author));
     unique
 }
 
@@ -607,18 +606,17 @@ fn normalize_author_profile(mut profile: AuthorProfile) -> AuthorProfile {
 
 fn unique_author_profiles(authors: Vec<AuthorProfile>) -> Vec<AuthorProfile> {
     let mut unique = Vec::new();
+    let mut seen = HashSet::new();
     for author in authors.into_iter().map(normalize_author_profile) {
         let identity = author_identity(&author.citation_name);
         if !identity.is_empty()
             && !author.citation_name.eq_ignore_ascii_case("others")
-            && !unique.iter().any(|existing: &AuthorProfile| {
-                author_identity(&existing.citation_name) == identity
-            })
+            && seen.insert(identity)
         {
             unique.push(author);
         }
     }
-    unique.sort_by_key(|author| author_identity(&author.citation_name));
+    unique.sort_by_cached_key(|author| author_identity(&author.citation_name));
     unique
 }
 
@@ -627,18 +625,21 @@ fn merge_author_profiles(
     profiles: Vec<AuthorProfile>,
     bibliography: &Bibliography,
 ) -> Vec<AuthorProfile> {
-    let mut names = names;
-    let profiles = unique_author_profiles(profiles);
-    for entry in &bibliography.entries {
-        names.extend(crate::bibtex::split_bibtex_names(entry.get("author")));
-    }
+    let mut profiles = unique_author_profiles(profiles)
+        .into_iter()
+        .map(|profile| (author_identity(&profile.citation_name), profile))
+        .collect::<HashMap<_, _>>();
+    let names = names.into_iter().chain(
+        bibliography
+            .entries
+            .iter()
+            .flat_map(|entry| crate::bibtex::split_bibtex_names(entry.get("author"))),
+    );
     let merged = unique_authors(names)
         .into_iter()
         .map(|name| {
             profiles
-                .iter()
-                .find(|profile| author_identity(&profile.citation_name) == author_identity(&name))
-                .cloned()
+                .remove(&author_identity(&name))
                 .unwrap_or_else(|| AuthorProfile::from_citation_name(&name))
         })
         .collect::<Vec<_>>();
@@ -672,6 +673,27 @@ fn set_entry_authors(entry: &mut BibEntry, authors: Vec<String>) {
 mod author_profile_tests {
     use super::{merge_author_profiles, AuthorProfile};
     use crate::bibtex::{BibEntry, Bibliography};
+
+    #[test]
+    fn import_ignores_case_insensitive_duplicate_keys() {
+        let mut library = super::LocalLibrary::empty();
+        library
+            .add_in_memory(BibEntry::new("article", "Existing"))
+            .unwrap();
+        let imported = Bibliography {
+            entries: vec![
+                BibEntry::new("book", "existing"),
+                BibEntry::new("book", "New"),
+                BibEntry::new("article", "NEW"),
+                BibEntry::new("article", "Other"),
+            ],
+            directives: Vec::new(),
+        };
+
+        assert_eq!(library.merge_import(imported), 2);
+        assert_eq!(library.bibliography.entries.len(), 3);
+        assert_eq!(library.find("New").unwrap().entry_type, "book");
+    }
 
     #[test]
     fn complete_name_generates_reference_name_and_keeps_surname_particles() {

@@ -52,10 +52,8 @@ pub(super) fn math_element(source: &str) -> Option<String> {
         body.strip_suffix('$')?
     } else if let Some(body) = source.strip_prefix("\\(") {
         body.strip_suffix("\\)")?
-    } else if let Some(body) = source.strip_prefix("\\[") {
-        body.strip_suffix("\\]")?
     } else {
-        return None;
+        source.strip_prefix("\\[")?.strip_suffix("\\]")?
     };
     if body.trim().is_empty() || !balanced_braces(body) {
         return None;

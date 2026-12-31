@@ -137,20 +137,27 @@ pub(super) fn schedule_syntax_check(
     timer: &SyntaxTimer,
     runtime: &Rc<RefCell<Runtime>>,
 ) {
-    if let Some(previous) = timer.borrow_mut().take() {
+    let already_pending = if let Some(previous) = timer.borrow_mut().take() {
         previous.remove();
-    }
+        true
+    } else {
+        false
+    };
 
     let enabled = latex_syntax_check_supported(runtime.borrow().file.as_deref());
     if !enabled {
-        clear_syntax_diagnostics(buffer, list, error_tag);
-        revealer.set_reveal_child(false);
+        if revealer.reveals_child() {
+            clear_syntax_diagnostics(buffer, list, error_tag);
+            revealer.set_reveal_child(false);
+        }
         return;
     }
-    heading.set_label(&crate::i18n::gettext("Checking document…"));
-    heading.remove_css_class("error");
-    heading.remove_css_class("success");
-    revealer.set_reveal_child(true);
+    if !already_pending {
+        heading.set_label(&crate::i18n::gettext("Checking document…"));
+        heading.remove_css_class("error");
+        heading.remove_css_class("success");
+        revealer.set_reveal_child(true);
+    }
 
     let buffer = buffer.downgrade();
     let view = view.downgrade();

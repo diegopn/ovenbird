@@ -157,48 +157,14 @@ pub(in crate::app::window) fn show_reference_picker(
     let empty_page = gtk::Box::new(gtk::Orientation::Vertical, 8);
     empty_page.set_halign(gtk::Align::Center);
     empty_page.set_valign(gtk::Align::Center);
-    let empty = gtk::Label::new(Some(&tr("No matching references")));
+    let empty_message = if library_is_empty {
+        tr("No references added yet")
+    } else {
+        tr("No matching references")
+    };
+    let empty = gtk::Label::new(Some(&empty_message));
     empty.add_css_class("dim-label");
     empty_page.append(&empty);
-    if library_is_empty {
-        let add = labeled_button("list-add-symbolic", &tr("Add reference"));
-        let state_for_add = state.clone();
-        let dialog_for_add = dialog.downgrade();
-        add.connect_clicked(move |_| {
-            if let Some(dialog) = dialog_for_add.upgrade() {
-                dialog.close();
-            }
-            show_page(
-                &state_for_add,
-                if target == ReferencePickerTarget::Latex {
-                    "references"
-                } else {
-                    "editor"
-                },
-            );
-            edit_reference(&state_for_add, None);
-        });
-        empty_page.append(&add);
-
-        let import = labeled_button("document-open-symbolic", &tr("Import BibTeX"));
-        let state_for_import = state.clone();
-        let dialog_for_import = dialog.downgrade();
-        import.connect_clicked(move |_| {
-            if let Some(dialog) = dialog_for_import.upgrade() {
-                dialog.close();
-            }
-            show_page(
-                &state_for_import,
-                if target == ReferencePickerTarget::Latex {
-                    "references"
-                } else {
-                    "editor"
-                },
-            );
-            import_bibtex(state_for_import.clone());
-        });
-        empty_page.append(&import);
-    }
     list_stack.add_named(&empty_page, Some("empty"));
     let list_stack_for_changes = list_stack.downgrade();
     filtered_model.connect_items_changed(move |model, _, _, _| {

@@ -9,7 +9,7 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "FileDescription", "LaTeX editor and bibliography manager for GNOME\0"
+      VALUE "FileDescription", "LaTeX editor and BibTeX reference manager\0"
       VALUE "ProductName", "Ovenbird\0"
       VALUE "Comments", "GPL-3.0-or-later | https://diegopn.github.io/ovenbird-site/\0"
       VALUE "URL", "https://github.com/diegopn/ovenbird\0"

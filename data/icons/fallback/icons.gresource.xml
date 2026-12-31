@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/diegopn/ovenbird/icons">
+    <file alias="scalable/apps/io.github.diegopn.ovenbird.svg">io.github.diegopn.ovenbird.svg</file>
+    <file alias="symbolic/apps/io.github.diegopn.ovenbird-symbolic.svg">io.github.diegopn.ovenbird-symbolic.svg</file>
+    <file>scalable/actions/application-exit-symbolic.svg</file>
+    <file>scalable/actions/bookmark-new-symbolic.svg</file>
+    <file>scalable/actions/chat-message-new-symbolic.svg</file>
+    <file>scalable/actions/checkbox-checked-symbolic.svg</file>
+    <file>scalable/actions/dialog-error-symbolic.svg</file>
+    <file>scalable/actions/document-edit-symbolic.svg</file>
+    <file>scalable/actions/document-new-symbolic.svg</file>
+    <file>scalable/actions/document-open-symbolic.svg</file>
+    <file>scalable/actions/document-save-symbolic.svg</file>
+    <file>scalable/actions/edit-copy-symbolic.svg</file>
+    <file>scalable/actions/edit-redo-symbolic.svg</file>
+    <file>scalable/actions/edit-undo-symbolic.svg</file>
+    <file>scalable/actions/folder-new-symbolic.svg</file>
+    <file>scalable/actions/folder-open-symbolic.svg</file>
+    <file>scalable/actions/folder-symbolic.svg</file>
+    <file>scalable/actions/format-indent-less-symbolic.svg</file>
+    <file>scalable/actions/format-indent-more-symbolic.svg</file>
+    <file>scalable/actions/format-justify-left-symbolic.svg</file>
+    <file>scalable/actions/format-text-bold-symbolic.svg</file>
+    <file>scalable/actions/format-text-italic-symbolic.svg</file>
+    <file>scalable/actions/format-text-plaintext-symbolic.svg</file>
+    <file>scalable/actions/format-text-rich-symbolic.svg</file>
+    <file>scalable/actions/format-text-underline-symbolic.svg</file>
+    <file>scalable/actions/go-down-symbolic.svg</file>
+    <file>scalable/actions/go-next-symbolic.svg</file>
+    <file>scalable/actions/go-up-symbolic.svg</file>
+    <file>scalable/actions/help-about-symbolic.svg</file>
+    <file>scalable/actions/image-x-generic-symbolic.svg</file>
+    <file>scalable/actions/insert-image-symbolic.svg</file>
+    <file>scalable/actions/insert-link-symbolic.svg</file>
+    <file>scalable/actions/insert-text-symbolic.svg</file>
+    <file>scalable/actions/list-add-symbolic.svg</file>
+    <file>scalable/actions/mail-attachment-symbolic.svg</file>
+    <file>scalable/actions/media-playback-start-symbolic.svg</file>
+    <file>scalable/actions/object-select-symbolic.svg</file>
+    <file>scalable/actions/open-menu-symbolic.svg</file>
+    <file>scalable/actions/preferences-system-symbolic.svg</file>
+    <file>scalable/actions/sidebar-show-symbolic.svg</file>
+    <file>scalable/actions/system-search-symbolic.svg</file>
+    <file>scalable/actions/system-users-symbolic.svg</file>
+    <file>scalable/actions/text-x-generic-symbolic.svg</file>
+    <file>scalable/actions/user-trash-symbolic.svg</file>
+    <file>scalable/actions/view-grid-symbolic.svg</file>
+    <file>scalable/actions/view-list-bullet-symbolic.svg</file>
+    <file>scalable/actions/view-list-ordered-symbolic.svg</file>
+    <file>scalable/actions/view-list-symbolic.svg</file>
+    <file>scalable/actions/view-more-symbolic.svg</file>
+    <file>scalable/actions/view-refresh-symbolic.svg</file>
+    <file>scalable/actions/view-sort-ascending-symbolic.svg</file>
+    <file>scalable/actions/view-sort-descending-symbolic.svg</file>
+    <file>scalable/actions/weather-clear-night-symbolic.svg</file>
+    <file>scalable/actions/weather-clear-symbolic.svg</file>
+    <file>scalable/actions/web-browser-symbolic.svg</file>
+    <file>scalable/actions/window-close-symbolic.svg</file>
+    <file>scalable/actions/x-office-document-symbolic.svg</file>
+    <file>scalable/actions/zoom-in-symbolic.svg</file>
+    <file>scalable/actions/zoom-out-symbolic.svg</file>
+  </gresource>
+</gresources>

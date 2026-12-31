@@ -116,6 +116,24 @@ pub(super) fn update_visual_colors(tags: &HashMap<String, TextTag>, dark: bool) 
     }
 }
 
+pub(super) fn discard_visual(buffer: &TextBuffer, runtime: &Rc<RefCell<Runtime>>) {
+    let synchronizing = {
+        let mut state = runtime.borrow_mut();
+        let synchronizing = state.synchronizing;
+        state.synchronizing = true;
+        state.visual_document = None;
+        state.visual_refresh_pending = false;
+        state.visual_cursor_after_edit = None;
+        state.visual_entry_cursor = None;
+        state.pending_visual_edit = None;
+        synchronizing
+    };
+    if buffer.char_count() > 0 {
+        buffer.set_text("");
+    }
+    runtime.borrow_mut().synchronizing = synchronizing;
+}
+
 pub(super) fn render_visual(
     text: &str,
     buffer: &TextBuffer,

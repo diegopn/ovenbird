@@ -67,6 +67,8 @@ pub(in crate::app::window) fn build_editor_page(editor: &LatexEditor) -> EditorP
     let expanded_toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     let undo_button = action_button("edit-undo-symbolic", "Undo", "win.undo");
     let redo_button = action_button("edit-redo-symbolic", "Redo", "win.redo");
+    undo_button.set_valign(gtk::Align::Start);
+    redo_button.set_valign(gtk::Align::Start);
     undo_button.set_sensitive(false);
     redo_button.set_sensitive(false);
     toolbar.append(&undo_button);
@@ -95,7 +97,7 @@ pub(in crate::app::window) fn build_editor_page(editor: &LatexEditor) -> EditorP
         b.set_action_name(Some(action));
         expanded_toolbar.append(&b);
     }
-    let link = action_button("mail-attachment-symbolic", "Insert link", "win.insert-link");
+    let link = action_button("insert-link-symbolic", "Insert link", "win.insert-link");
     expanded_toolbar.append(&link);
     expanded_toolbar.append(&gtk::Separator::new(gtk::Orientation::Vertical));
     let math = gtk::MenuButton::new();
@@ -117,13 +119,14 @@ pub(in crate::app::window) fn build_editor_page(editor: &LatexEditor) -> EditorP
     lists.set_tooltip_text(Some(&tr("Lists and indentation")));
     lists.set_popover(Some(&list_menu()));
     expanded_toolbar.append(&lists);
+    append_media_buttons(&expanded_toolbar);
     let more = gtk::MenuButton::new();
     more.set_icon_name("view-more-symbolic");
     more.set_tooltip_text(Some(&tr("More")));
     more.set_popover(Some(&more_menu()));
     expanded_toolbar.append(&more);
     let latex_toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-    let compact_toolbar = compact_visual_toolbar();
+    let compact_toolbar = compact_editor_toolbar();
     compact_toolbar.set_visible(false);
     latex_toolbar.append(&expanded_toolbar);
     latex_toolbar.append(&compact_toolbar);
@@ -154,40 +157,39 @@ pub(in crate::app::window) fn build_editor_page(editor: &LatexEditor) -> EditorP
     width_sensor.set_can_target(false);
     toolbar_overlay.add_overlay(&width_sensor);
     let width = std::rc::Rc::new(std::cell::Cell::new(0));
+    let expanded_width = std::rc::Rc::new(std::cell::Cell::new(0));
     let update = {
         let width = width.clone();
-        let stack = editor.stack.downgrade();
+        let expanded_width = expanded_width.clone();
+        let toolbar = toolbar.clone();
         let expanded = expanded_toolbar.clone();
         let compact = compact_toolbar.clone();
         move || {
             let width = width.clone();
-            let stack = stack.clone();
+            let expanded_width = expanded_width.clone();
+            let toolbar = toolbar.clone();
             let expanded = expanded.clone();
             let compact = compact.clone();
             gtk::glib::idle_add_local_once(move || {
-                let Some(stack) = stack.upgrade() else {
-                    return;
-                };
-                let narrow = stack.visible_child_name().as_deref() == Some("visual")
-                    && width.get() > 0
-                    && width.get() < 820;
+                if expanded.get_visible() {
+                    let (_, natural, _, _) = toolbar.measure(gtk::Orientation::Horizontal, -1);
+                    if natural > 0 {
+                        expanded_width.set(natural + toolbar.margin_start() + toolbar.margin_end());
+                    }
+                }
+                let narrow = width.get() > 0 && width.get() < expanded_width.get();
                 expanded.set_visible(!narrow);
                 compact.set_visible(narrow);
             });
         }
     };
-    let update = std::rc::Rc::new(update);
     {
-        let update = update.clone();
         width_sensor.connect_resize(move |_, new_width, _| {
             if width.replace(new_width) != new_width {
                 update();
             }
         });
     }
-    editor
-        .stack
-        .connect_visible_child_name_notify(move |_| update());
     {
         let overlay = toolbar_overlay.downgrade();
         toolbar_scroll.connect_visible_notify(move |scroll| {
@@ -262,86 +264,70 @@ pub(in crate::app::window) fn action_button(
     b
 }
 
-fn compact_visual_toolbar() -> gtk::Box {
-    let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+fn compact_editor_toolbar() -> gtk::Box {
+    let toolbar = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let formatting = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    let insert = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     let heading = gtk::MenuButton::new();
     heading.set_icon_name("format-text-rich-symbolic");
     heading.set_tooltip_text(Some(&tr("Normal text")));
     heading.set_popover(Some(&heading_menu()));
-    toolbar.append(&heading);
+    formatting.append(&heading);
     for (icon, label, action) in [
         ("format-text-bold-symbolic", "Bold", "win.format-bold"),
         ("format-text-italic-symbolic", "Italic", "win.format-italic"),
+        (
+            "format-text-underline-symbolic",
+            "Underline",
+            "win.format-underline",
+        ),
+        (
+            "format-text-plaintext-symbolic",
+            "Monospace",
+            "win.format-monospace",
+        ),
+        ("insert-link-symbolic", "Insert link", "win.insert-link"),
+        (
+            "bookmark-new-symbolic",
+            "Insert citation",
+            "win.insert-citation",
+        ),
     ] {
-        toolbar.append(&action_button(icon, label, action));
+        formatting.append(&action_button(icon, label, action));
     }
-    toolbar.append(&action_button(
-        "bookmark-new-symbolic",
-        "Insert citation",
-        "win.insert-citation",
-    ));
-    let menu = gio::Menu::new();
-    menu.append_section(
-        None,
-        &action_menu(&[
-            ("Underline", "win.format-underline"),
-            ("Monospace", "win.format-monospace"),
-            ("Insert link", "win.insert-link"),
-        ]),
-    );
-    menu.append_submenu(
-        Some(&tr("Math")),
-        &action_menu(&[
-            ("Inline math", "win.math-inline"),
-            ("Display math", "win.math-display"),
-        ]),
-    );
-    menu.append_submenu(
-        Some(&tr("Math symbols")),
-        &action_menu(&[
-            ("α  Alpha", "win.insert-alpha"),
-            ("β  Beta", "win.insert-beta"),
-            ("γ  Gamma", "win.insert-gamma"),
-            ("π  Pi", "win.insert-pi"),
-            ("≤  Less than or equal to", "win.insert-leq"),
-            ("≥  Greater than or equal to", "win.insert-geq"),
-            ("≠  Not equal to", "win.insert-neq"),
-            ("×  Multiplication", "win.insert-times"),
-            ("±  Plus or minus", "win.insert-pm"),
-            ("∞  Infinity", "win.insert-infty"),
-            ("∑  Summation", "win.insert-sum"),
-            ("∫  Integral", "win.insert-int"),
-            ("√  Square root", "win.insert-sqrt"),
-        ]),
-    );
-    menu.append_submenu(
-        Some(&tr("Lists and indentation")),
-        &action_menu(&[
-            ("Bulleted list", "win.list-itemize"),
-            ("Numbered list", "win.list-enumerate"),
-            ("Quotation block", "win.list-quote"),
-            ("Increase indent", "win.indent-more"),
-            ("Decrease indent", "win.indent-less"),
-        ]),
-    );
-    menu.append_section(
-        None,
-        &action_menu(&[
-            ("Insert image", "win.insert-image"),
-            ("Insert table", "win.insert-table"),
-            ("LaTeX comment", "win.insert-comment"),
-            ("Footnote", "win.insert-footnote"),
-            ("Review note", "win.insert-review-note"),
-            ("Add label", "win.insert-label"),
-            ("Cross-reference", "win.insert-reference"),
-        ]),
-    );
+    let math = gtk::MenuButton::new();
+    math.set_label("∑");
+    math.set_tooltip_text(Some(&tr("Math")));
+    math.set_popover(Some(&math_menu()));
+    insert.append(&math);
+    let symbols = gtk::MenuButton::new();
+    symbols.set_label("Ω");
+    symbols.set_tooltip_text(Some(&tr("Math symbols")));
+    symbols.set_popover(Some(&symbol_menu()));
+    insert.append(&symbols);
+    let lists = gtk::MenuButton::new();
+    lists.set_icon_name("view-list-symbolic");
+    lists.set_tooltip_text(Some(&tr("Lists and indentation")));
+    lists.set_popover(Some(&list_menu()));
+    insert.append(&lists);
+    append_media_buttons(&insert);
     let more = gtk::MenuButton::new();
     more.set_icon_name("view-more-symbolic");
     more.set_tooltip_text(Some(&tr("More")));
-    more.set_menu_model(Some(&menu));
-    toolbar.append(&more);
+    more.set_popover(Some(&more_menu()));
+    insert.append(&more);
+    toolbar.append(&formatting);
+    toolbar.append(&insert);
     toolbar
+}
+
+fn append_media_buttons(toolbar: &gtk::Box) {
+    for (icon, label, action) in [
+        ("insert-image-symbolic", "Insert image", "win.insert-image"),
+        ("view-grid-symbolic", "Insert table", "win.insert-table"),
+    ] {
+        toolbar.append(&action_button(icon, label, action));
+    }
 }
 
 pub(in crate::app::window) fn menu_with_actions(items: &[(&str, &str, &str)]) -> gtk::Popover {
@@ -467,8 +453,6 @@ pub(in crate::app::window) fn list_menu() -> gtk::Popover {
 
 pub(in crate::app::window) fn more_menu() -> gtk::Popover {
     menu_with_actions(&[
-        ("insert-image-symbolic", "Insert image", "win.insert-image"),
-        ("view-grid-symbolic", "Insert table", "win.insert-table"),
         (
             "chat-message-new-symbolic",
             "LaTeX comment",

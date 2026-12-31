@@ -9,11 +9,24 @@ pub fn application_id_for_runtime(flatpak_id: Option<&str>) -> &str {
 #[cfg(test)]
 mod tests {
     const DEVELOPMENT_MANIFEST: &str =
-        include_str!("../../flatpak/io.github.diegopn.ovenbird.json");
+        include_str!("../../flatpak/io.github.diegopn.ovenbird.Devel.json");
 
     #[test]
     fn flatpak_builder_manifest_uses_development_application_id() {
         assert!(DEVELOPMENT_MANIFEST.contains("\"app-id\": \"io.github.diegopn.ovenbird.Devel\""));
+    }
+
+    #[test]
+    fn flatpak_manifests_end_with_the_meson_application() {
+        for manifest in [
+            DEVELOPMENT_MANIFEST,
+            include_str!("../../flatpak/io.github.diegopn.ovenbird.release.json"),
+        ] {
+            let manifest: serde_json::Value = serde_json::from_str(manifest).unwrap();
+            let application = manifest["modules"].as_array().unwrap().last().unwrap();
+            assert_eq!(application["name"], "ovenbird");
+            assert_eq!(application["buildsystem"], "meson");
+        }
     }
 
     #[test]

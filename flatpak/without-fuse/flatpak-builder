@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+
+exec "${OVENBIRD_FLATPAK_BUILDER:?Open Builder with open-builder-without-fuse.sh}" --disable-rofiles-fuse "$@"

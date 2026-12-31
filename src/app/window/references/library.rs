@@ -8,18 +8,20 @@ pub(in crate::app::window) fn load_library_async(state: &Rc<State>) {
     refresh_library(state);
     refresh_tags(state);
     refresh_authors(state);
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let result = LocalLibrary::open().map_err(|error| error.to_string());
         let _ = sender.send(result);
     });
     let state = state.clone();
-    poll_result(receiver, move |result| match result {
+    receive_result(receiver, move |result| match result {
         Ok(library) => {
             state.library_ui.library_loading.set(false);
             *state.library.borrow_mut() = library;
             refresh_visual_citation_labels(&state);
             state.library_ui.library_ready.set(true);
+            state.library_ui.author_reference_counts.borrow_mut().take();
+            refresh_reference_filter_options(&state);
             refresh_library(&state);
             refresh_tags(&state);
             refresh_authors(&state);
@@ -51,18 +53,20 @@ pub(in crate::app::window) fn persist_library_async(
         return;
     }
     state.editor_ui.status.set_label(&tr("Saving references…"));
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = oneshot::channel();
     std::thread::spawn(move || {
         let result = updated.save().map_err(|error| error.to_string());
         let _ = sender.send((result, updated));
     });
-    poll_result(receiver, move |(result, updated)| {
+    receive_result(receiver, move |(result, updated)| {
         state.library_ui.library_busy.set(false);
         state.editor_ui.status.set_label(&tr("Ready"));
         match result {
             Ok(()) => {
                 *state.library.borrow_mut() = updated;
                 refresh_visual_citation_labels(&state);
+                state.library_ui.author_reference_counts.borrow_mut().take();
+                refresh_reference_filter_options(&state);
                 refresh_library(&state);
                 refresh_tags(&state);
                 refresh_authors(&state);
@@ -91,25 +95,7 @@ pub(in crate::app::window) fn library_is_ready(state: &Rc<State>) -> bool {
     true
 }
 
-pub(in crate::app::window) fn refresh_library(state: &Rc<State>) {
-    if !state.library_ui.library_ready.get() {
-        if let Some(error) = state.library_ui.library_load_error.borrow().as_ref() {
-            set_reference_list_message(
-                &state.library_ui.library_list_model,
-                format!("{}: {error}", tr("Could not load the local library")),
-                true,
-            );
-        } else {
-            set_reference_list_message(
-                &state.library_ui.library_list_model,
-                tr("Loading local library…"),
-                false,
-            );
-        }
-        update_primary_action(state);
-        return;
-    }
-    let term = state.library_ui.library_search.text();
+fn refresh_reference_filter_options(state: &State) {
     let library = state.library.borrow();
     let mut filter_options = reference_filter_values(&library.bibliography.entries);
     filter_options.authors =
@@ -138,6 +124,28 @@ pub(in crate::app::window) fn refresh_library(state: &Rc<State>) {
         filter_options.kinds,
     );
     state.library_ui.library_filters_updating.set(false);
+}
+
+pub(in crate::app::window) fn refresh_library(state: &Rc<State>) {
+    if !state.library_ui.library_ready.get() {
+        if let Some(error) = state.library_ui.library_load_error.borrow().as_ref() {
+            set_reference_list_message(
+                &state.library_ui.library_list_model,
+                format!("{}: {error}", tr("Could not load the local library")),
+                true,
+            );
+        } else {
+            set_reference_list_message(
+                &state.library_ui.library_list_model,
+                tr("Loading local library…"),
+                false,
+            );
+        }
+        update_primary_action(state);
+        return;
+    }
+    let term = state.library_ui.library_search.text();
+    let library = state.library.borrow();
     let author_filter = selected_reference_filter(&state.library_ui.reference_filters.author);
     let year_filter = selected_reference_filter(&state.library_ui.reference_filters.year);
     let tag_filter = selected_reference_filter(&state.library_ui.reference_filters.tag);
@@ -149,7 +157,7 @@ pub(in crate::app::window) fn refresh_library(state: &Rc<State>) {
         kind: kind_filter.as_deref(),
         author_profiles: &library.authors,
     };
-    let entries = filtered_reference_entries(
+    let entries = filtered_reference_entry_refs(
         &library.bibliography.entries,
         &term,
         &filters,
@@ -164,7 +172,7 @@ pub(in crate::app::window) fn refresh_library(state: &Rc<State>) {
         };
         set_reference_list_message(&state.library_ui.library_list_model, message, false);
     } else {
-        replace_reference_list_entries(&state.library_ui.library_list_model, entries);
+        update_reference_list_entries(&state.library_ui.library_list_model, &entries);
     }
     update_primary_action(state);
 }
@@ -178,6 +186,7 @@ pub(in crate::app::window) fn set_reference_list_message(
     model.splice(0, model.n_items(), &[message]);
 }
 
+#[cfg(test)]
 pub(in crate::app::window) fn replace_reference_list_entries(
     model: &gio::ListStore,
     entries: Vec<BibEntry>,
@@ -187,6 +196,39 @@ pub(in crate::app::window) fn replace_reference_list_entries(
         .map(|entry| glib::BoxedAnyObject::new(ReferenceListItem::Entry(entry)))
         .collect::<Vec<_>>();
     model.splice(0, model.n_items(), &rows);
+}
+
+fn update_reference_list_entries(model: &gio::ListStore, entries: &[&BibEntry]) {
+    let old_len = model.n_items() as usize;
+    let matches = |old_index: usize, entry: &BibEntry| {
+        model
+            .item(old_index as u32)
+            .and_then(|item| item.downcast::<glib::BoxedAnyObject>().ok())
+            .is_some_and(|item| {
+                let row = item.borrow::<ReferenceListItem>();
+                matches!(&*row, ReferenceListItem::Entry(existing) if existing == entry)
+            })
+    };
+    let prefix = entries
+        .iter()
+        .take(old_len)
+        .enumerate()
+        .take_while(|(index, entry)| matches(*index, entry))
+        .count();
+    let suffix = entries[prefix..]
+        .iter()
+        .rev()
+        .zip((prefix..old_len).rev())
+        .take_while(|(entry, index)| matches(*index, entry))
+        .count();
+    if prefix == old_len && prefix == entries.len() {
+        return;
+    }
+    let rows = entries[prefix..entries.len() - suffix]
+        .iter()
+        .map(|entry| glib::BoxedAnyObject::new(ReferenceListItem::Entry((*entry).clone())))
+        .collect::<Vec<_>>();
+    model.splice(prefix as u32, (old_len - prefix - suffix) as u32, &rows);
 }
 
 pub(in crate::app::window) fn refresh_tags(state: &Rc<State>) {
@@ -456,7 +498,11 @@ pub(in crate::app::window) fn refresh_authors(state: &Rc<State>) {
 
     let search = state.library_ui.author_search.text().to_lowercase();
     let library = state.library.borrow();
-    let reference_counts = library.reference_counts_by_author();
+    let mut cached_counts = state.library_ui.author_reference_counts.borrow_mut();
+    let reference_counts =
+        cached_counts.get_or_insert_with(|| library.reference_counts_by_author());
+    let sort_by = state.library_ui.author_sort.selected();
+    let descending = state.library_ui.author_sort_descending.is_active();
     let mut authors = library
         .authors
         .iter()
@@ -470,49 +516,41 @@ pub(in crate::app::window) fn refresh_authors(state: &Rc<State>) {
                 || author.email.to_lowercase().contains(&search)
                 || author.institution.to_lowercase().contains(&search)
         })
-        .cloned()
+        .map(|author| {
+            let name = author.full_name.to_lowercase();
+            let primary = if sort_by == 1 {
+                author.institution.to_lowercase()
+            } else {
+                name.clone()
+            };
+            (primary, name, author.citation_name.to_lowercase(), author)
+        })
         .collect::<Vec<_>>();
     authors.sort_by(|left, right| {
-        let primary = match state.library_ui.author_sort.selected() {
-            1 => left
-                .institution
-                .to_lowercase()
-                .cmp(&right.institution.to_lowercase()),
-            _ => left
-                .full_name
-                .to_lowercase()
-                .cmp(&right.full_name.to_lowercase()),
-        };
-        let primary = if state.library_ui.author_sort_descending.is_active() {
+        let primary = left.0.cmp(&right.0);
+        let primary = if descending {
             primary.reverse()
         } else {
             primary
         };
         primary
-            .then_with(|| {
-                left.full_name
-                    .to_lowercase()
-                    .cmp(&right.full_name.to_lowercase())
-            })
-            .then_with(|| {
-                left.citation_name
-                    .to_lowercase()
-                    .cmp(&right.citation_name.to_lowercase())
-            })
+            .then_with(|| left.1.cmp(&right.1))
+            .then_with(|| left.2.cmp(&right.2))
     });
     let rows = authors
         .into_iter()
-        .map(|profile| {
+        .map(|(_, _, _, profile)| {
             let reference_count = reference_counts
                 .get(&profile.citation_name)
                 .copied()
                 .unwrap_or(0);
             glib::BoxedAnyObject::new(AuthorListItem::Author {
-                profile,
+                profile: profile.clone(),
                 reference_count,
             })
         })
         .collect::<Vec<_>>();
+    drop(cached_counts);
     drop(library);
     if rows.is_empty() {
         let message = if search.is_empty() {
@@ -528,4 +566,39 @@ pub(in crate::app::window) fn refresh_authors(state: &Rc<State>) {
         state.library_ui.authors_list_model.n_items(),
         &rows,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reference_list_reuses_unchanged_rows() {
+        let model = gio::ListStore::new::<glib::BoxedAnyObject>();
+        let first = BibEntry::new("article", "first");
+        let second = BibEntry::new("article", "second");
+        let third = BibEntry::new("article", "third");
+        update_reference_list_entries(&model, &[&first, &second, &third]);
+        let first_row = model.item(0).unwrap();
+        let third_row = model.item(2).unwrap();
+
+        let mut updated = second.clone();
+        updated.set("title", "Updated");
+        update_reference_list_entries(&model, &[&first, &updated, &third]);
+        assert_eq!(model.item(0).unwrap(), first_row);
+        assert_eq!(model.item(2).unwrap(), third_row);
+        assert_eq!(model.n_items(), 3);
+        let row = model
+            .item(1)
+            .unwrap()
+            .downcast::<glib::BoxedAnyObject>()
+            .unwrap();
+        assert!(
+            matches!(&*row.borrow::<ReferenceListItem>(), ReferenceListItem::Entry(entry) if entry == &updated)
+        );
+
+        update_reference_list_entries(&model, &[&first, &third]);
+        assert_eq!(model.n_items(), 2);
+        assert_eq!(model.item(1).unwrap(), third_row);
+    }
 }

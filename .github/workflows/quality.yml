@@ -23,6 +23,14 @@ jobs:
           python3 -m unittest discover -s packaging/metadata/tests -v
           python3 -B -m unittest discover -s packaging/release/tests -v
           python3 -B -m unittest discover -s packaging/msix/tests -v
+          python3 -B -m unittest discover -s packaging/flatpark -v
+      - name: Prepare shared store listing
+        run: python3 packaging/metadata/sync.py export-store --output "$RUNNER_TEMP/ovenbird-store-listing.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-listing
+          path: ${{ runner.temp }}/ovenbird-store-listing.zip
+          if-no-files-found: error
 
   quality:
     name: Build and test (${{ matrix.arch }})

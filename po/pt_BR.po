@@ -1101,9 +1101,13 @@ msgstr "Colunas"
 msgid "OK"
 msgstr "OK"
 
-#: src/app/window/references/list/picker.rs:232
+#: src/app/window/references/list/picker.rs:163
 msgid "No matching references"
 msgstr "Nenhuma referência correspondente"
+
+#: src/app/window/references/list/picker.rs:161
+msgid "No references added yet"
+msgstr "Nenhuma referência cadastrada ainda"
 
 #: src/app/window/references/library.rs:31 src/app/window/references/library.rs:97
 #: src/app/window/references/library.rs:196 src/app/window/references/library.rs:273

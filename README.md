@@ -6,12 +6,18 @@
 
 <h1 align="center">Ovenbird</h1>
 
-<p align="center">A native GNOME workspace for writing and compiling LaTeX projects, previewing PDFs, and managing a local BibTeX library.</p>
+<p align="center">A desktop LaTeX editor and local BibTeX reference manager for papers, theses and technical documents.</p>
 
 <p align="center">
   <a href="https://github.com/diegopn/ovenbird/releases/latest">Download</a> ·
   <a href="https://diegopn.github.io/ovenbird-site/">Website</a> ·
   <a href="https://diegopn.github.io/ovenbird-site/manual/">User manual</a>
+</p>
+
+<p align="center">
+  <a href="https://snapcraft.io/ovenbird">Snap Store</a> ·
+  <a href="https://flatpark.org/apps/io.github.diegopn.ovenbird/">FlatPark</a> ·
+  <a href="https://apps.microsoft.com/detail/9N4DR8S8J2X8">Microsoft Store</a>
 </p>
 
 <p align="center">
@@ -45,8 +51,8 @@ The interface is available in English, Brazilian Portuguese, Spanish, French, an
     <td align="center"><strong>Local reference library</strong></td>
   </tr>
   <tr>
-    <td><img src="data/screenshots/ovenbird-editor-compiled.png" alt="Ovenbird LaTeX editor with a compiled PDF preview" width="100%"></td>
-    <td><img src="data/screenshots/ovenbird-references-list.png" alt="Ovenbird local library showing searchable BibTeX references" width="100%"></td>
+    <td><img src="data/screenshots/store/editor.png" alt="Ovenbird LaTeX editor with a compiled PDF preview" width="100%"></td>
+    <td><img src="data/screenshots/store/references.png" alt="Ovenbird local library showing searchable BibTeX references" width="100%"></td>
   </tr>
 </table>
 
@@ -141,8 +147,8 @@ sudo snap install --dangerous ./ovenbird.snap
 
 Snap packages use strict confinement. File access is available through desktop
 portals and the home interface. Removable media access may require
-`sudo snap connect ovenbird:removable-media`. Snap Store publishing uses the
-`SNAPCRAFT_STORE_CREDENTIALS` repository secret when configured. Native packages
+`sudo snap connect ovenbird:removable-media`. Snap Store publishing requires the
+`SNAPCRAFT_STORE_CREDENTIALS` repository secret. Native packages
 use separately installed LaTeX tools. Strict Snap confinement limits access to
 host LaTeX tools.
 
@@ -152,7 +158,8 @@ portable archives.
 
 Every push to `main` runs the release workflow. After the checks and builds pass,
 it publishes GitHub Releases, signed APT and RPM repositories, Snaps to stable,
-a FlatPark notification and a Microsoft Store submission. The DEB and RPM
+a FlatPark notification and a Microsoft Store submission. Publishing stops if
+the required credentials or variables are missing. The DEB and RPM
 packages add the Ovenbird repository on installation. Older downloads without
 that configuration need a one-time reinstall.
 
@@ -173,8 +180,6 @@ Ovenbird keeps user projects in the folders they choose. Its bibliography, autho
 | Build PDFs and intermediate files | Ovenbird's private cache, outside the project folder |
 
 The bibliography remains available as standard BibTeX. Tags and author metadata use JSON sidecar files. Imported `.bib` files are added to the local library; during compilation, Ovenbird combines that library with bibliography entries declared by the project in a temporary BibTeX file. Export the library to create a permanent `.bib` file to share.
-
-In Flatpak, `$XDG_DATA_HOME` is private to the application ID. A development build with a different ID therefore uses a separate data directory.
 
 ## Contributing
 

@@ -141,7 +141,6 @@ impl LatexEditor {
 
         {
             let runtime = runtime.clone();
-            let source_buffer = source_buffer.clone();
             let visual_buffer = visual_buffer.clone();
             let visual_view = visual_view.clone();
             let tags = tags.clone();
@@ -153,7 +152,7 @@ impl LatexEditor {
             let diagnostics_timer = diagnostics_timer.clone();
             let dirty_callback = dirty_callback.clone();
             let history_callback = history_callback.clone();
-            source_buffer.clone().connect_changed(move |buffer| {
+            source_buffer.connect_changed(move |buffer| {
                 if runtime.borrow().synchronizing {
                     return;
                 }
@@ -170,17 +169,19 @@ impl LatexEditor {
                     state.synchronizing = false;
                 }
                 update_dirty(&runtime, &text, &dirty_callback);
-                record_history_with_text(
+                let history_changed = record_history_with_text(
                     &runtime,
-                    &source_buffer,
+                    buffer,
                     &visual_buffer,
-                    &text,
+                    text,
                     match mode {
                         EditorMode::Code => "typing:code",
                         EditorMode::Visual => "typing:visual",
                     },
                 );
-                notify_history(&runtime, &history_callback);
+                if history_changed {
+                    notify_history(&runtime, &history_callback);
+                }
                 if let (Some(view), Some(list), Some(revealer), Some(heading), Some(error_tag)) = (
                     source_view_weak.upgrade(),
                     diagnostics_list_weak.upgrade(),
@@ -202,9 +203,9 @@ impl LatexEditor {
         }
         let finish_visual_input = {
             let runtime = runtime.clone();
-            let source_buffer = source_buffer.clone();
-            let visual_buffer = visual_buffer.clone();
-            let visual_view = visual_view.clone();
+            let source_buffer = source_buffer.downgrade();
+            let visual_buffer = visual_buffer.downgrade();
+            let visual_view = visual_view.downgrade();
             let tags = tags.clone();
             let source_view_weak = source_view.downgrade();
             let diagnostics_list_weak = diagnostics_list.downgrade();
@@ -215,6 +216,13 @@ impl LatexEditor {
             let dirty_callback = dirty_callback.clone();
             let history_callback = history_callback.clone();
             Rc::new(move |edit: VisualEdit| {
+                let (Some(source_buffer), Some(visual_buffer), Some(visual_view)) = (
+                    source_buffer.upgrade(),
+                    visual_buffer.upgrade(),
+                    visual_view.upgrade(),
+                ) else {
+                    return;
+                };
                 let cursor = commit_visual_edit(&edit, &runtime, &source_buffer);
                 update_dirty(&runtime, &edit.source, &dirty_callback);
                 record_visual_history(
@@ -259,11 +267,15 @@ impl LatexEditor {
         );
         {
             let runtime = runtime.clone();
-            let source_buffer = source_buffer.clone();
+            let source_buffer = source_buffer.downgrade();
             visual_buffer.connect_insert_text(move |buffer, location, text| {
                 if runtime.borrow().synchronizing {
                     return;
                 }
+                let Some(source_buffer) = source_buffer.upgrade() else {
+                    buffer.stop_signal_emission_by_name("insert-text");
+                    return;
+                };
                 let offset = location.offset().max(0) as usize;
                 let edit = prepare_visual_edit(
                     &runtime.borrow(),
@@ -282,12 +294,16 @@ impl LatexEditor {
         }
         {
             let runtime = runtime.clone();
-            let source_buffer = source_buffer.clone();
+            let source_buffer = source_buffer.downgrade();
             let finish_visual_input = finish_visual_input.clone();
             visual_buffer.connect_delete_range(move |buffer, start, end| {
                 if runtime.borrow().synchronizing {
                     return;
                 }
+                let Some(source_buffer) = source_buffer.upgrade() else {
+                    buffer.stop_signal_emission_by_name("delete-range");
+                    return;
+                };
                 let range = start.offset().max(0) as usize..end.offset().max(0) as usize;
                 let display = buffer_text(buffer);
                 let projection = runtime.borrow().visual_document.clone();

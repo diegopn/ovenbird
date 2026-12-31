@@ -6,10 +6,10 @@ Se alguma etapa de validação ou compilação falhar, a release não é publica
 
 O fluxo assina os RPMs e os índices APT e RPM, publica a release no GitHub e
 envia os repositórios ao GitHub Pages. Depois publica os Snaps no canal stable,
-notifica o FlatPark e envia o MSIX para a Microsoft Store quando todas as
-configurações da loja estiverem cadastradas. Sem elas, o fluxo avisa e pula
-somente a publicação na Microsoft Store. As lojas podem levar tempo para revisar
-ou disponibilizar uma atualização.
+notifica o FlatPark, propõe a atualização da ficha e envia o MSIX para a Microsoft Store quando todas as
+configurações das lojas estiverem cadastradas. Se faltar alguma credencial ou
+variável, a publicação para antes de criar a release. As lojas podem levar tempo
+para revisar ou disponibilizar uma atualização.
 
 ## Configuração inicial
 
@@ -20,8 +20,7 @@ Pages no novo endereço. O token do workflow precisa poder criar releases e
 tags. Regras de proteção podem exigir uma configuração adicional.
 
 Em **Settings > Secrets and variables > Actions**, configure os secrets abaixo.
-A chave Linux é obrigatória para publicar. Os dados da Microsoft são necessários
-apenas para habilitar a publicação nessa loja.
+Todos os dados abaixo são obrigatórios para publicar pela `main`.
 
 | Secret | Conteúdo |
 | --- | --- |
@@ -30,7 +29,7 @@ apenas para habilitar a publicação nessa loja.
 | `AZURE_AD_TENANT_ID` | ID do tenant do Partner Center |
 | `AZURE_AD_APPLICATION_CLIENT_ID` | ID da aplicação autorizada no Partner Center |
 | `AZURE_AD_APPLICATION_SECRET` | Segredo da aplicação |
-| `SELLER_ID` | ID do vendedor no Partner Center |
+| `FLATPARK_CATALOG_TOKEN` | Token dedicado para abrir e atualizar a proposta no fork do FlatPark |
 
 Crie uma chave RSA de assinatura dedicada ao repositório. Guarde uma cópia
 segura fora do CI. Exporte a chave privada diretamente para o secret, sem
@@ -54,9 +53,14 @@ Crie também estas variáveis de repositório.
 | `MSSTORE_PUBLISHER` | Publisher completo, incluindo `CN=` |
 | `MSSTORE_PUBLISHER_DISPLAY` | Publisher display name |
 
+O FlatPark usa os DEBs da release para manter seus próprios pacotes Flatpak.
+O workflow envia a notificação após publicar a release, sem gerar Flatpaks neste
+repositório. O aplicativo precisa estar cadastrado no catálogo do FlatPark.
+
 A conta e a ficha do aplicativo precisam existir no Partner Center. O aplicativo
 gratuito precisa estar publicado na Store. Autorize a aplicação do tenant com
-a função Manager para enviar atualizações. A
+a função Manager para enviar atualizações. O envio usa a API de submissão
+e inclui a ficha e as capturas nos cinco idiomas. A
 [documentação da Microsoft](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/github-actions)
 descreve os requisitos.
 

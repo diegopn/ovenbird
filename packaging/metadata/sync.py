@@ -17,21 +17,27 @@ SNAP = "snap/snapcraft.yaml"
 SPEC = "packaging/rpm/ovenbird.spec"
 CFF = "CITATION.cff"
 WINDOWS_RC = "packaging/desktop/version.rc"
+MSIX_LISTING = "packaging/msix/listing.md"
 
 
 def read_config():
     return json.loads(CONFIG.read_text(encoding="utf-8"))
 
 
-def paragraphs(m):
-    return [m["intro"], *m["notes"]]
+def descriptions(m):
+    return {
+        "en": {key: m[key] for key in ("intro", "features", "notes")}
+        | {"features_heading": "Features"},
+        **m["translations"],
+    }
 
 
-def plain_description(m):
+def plain_description(m, lang="en"):
+    copy = descriptions(m)[lang]
     return "\n\n".join([
-        m["intro"], "Features",
-        "\n".join("- " + feature for feature in m["features"]),
-        *m["notes"],
+        copy["intro"], copy["features_heading"],
+        "\n".join("- " + feature for feature in copy["features"]),
+        *copy["notes"],
     ])
 
 
@@ -67,7 +73,19 @@ def snap_text(m, old):
     )
 
 
-def appstream_text(m, old, flatpark=False):
+def screenshot_url(url, revision=None):
+    if revision is None:
+        return url
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected a full Git commit SHA")
+    pattern = r"^(https://raw\.githubusercontent\.com/diegopn/ovenbird/)[^/]+/"
+    result, count = re.subn(pattern, lambda match: match[1] + revision + "/", url)
+    if count != 1:
+        raise ValueError("Cannot pin screenshot URL: " + url)
+    return result
+
+
+def appstream_text(m, old, flatpark=False, revision=None):
     e = escape
     old = replace_once(r"^  <name>[^<]*</name>", f"  <name>{e(m['name'])}</name>", old, "AppStream name")
     summaries = [f"  <summary>{e(m['summary'])}</summary>"]
@@ -88,21 +106,47 @@ def appstream_text(m, old, flatpark=False):
                        f"  <metadata_license>{e(m['metadata_license'])}</metadata_license>", old, "metadata license")
     old = replace_once(r"  <project_license>[^<]*</project_license>",
                        f"  <project_license>{e(m['license'])}</project_license>", old, "project license")
-    description = ["  <description>", f"    <p>{e(m['intro'])}</p>"]
-    if flatpark:
-        description.append(f"    <p>{e(m['flatpark_note'])}</p>")
-    description.extend(["    <p>Features</p>", "    <ul>"])
-    description.extend(f"      <li>{e(v)}</li>" for v in m["features"])
+    copies = descriptions(m)
+
+    def localized(tag, values, indent):
+        return [
+            f"{indent}<{tag}{'' if lang == 'en' else ' xml:lang=' + quoteattr(lang)}>"
+            f"{e(value)}</{tag}>"
+            for lang, value in values.items()
+        ]
+
+    def translated_values(key, index=None):
+        return {lang: copy[key] if index is None else copy[key][index]
+                for lang, copy in copies.items()}
+
+    description = ["  <description>"]
+    description.extend(localized("p", translated_values("intro"), "    "))
+    description.extend(localized("p", translated_values("features_heading"), "    "))
+    description.append("    <ul>")
+    for index in range(len(m["features"])):
+        description.extend(localized("li", translated_values("features", index), "      "))
     description.append("    </ul>")
-    description.extend(f"    <p>{e(v)}</p>" for v in m["notes"])
+    for index in range(len(m["notes"])):
+        description.extend(localized("p", translated_values("notes", index), "    "))
     description.append("  </description>")
     old = replace_once(r"^  <description>[\s\S]*?^  </description>",
                        "\n".join(description), old, "AppStream description")
+    keywords = ["  <keywords>"]
+    for lang, words in m["keywords"].items():
+        keywords.extend(localized("keyword", {lang: word}, "    ")[0]
+                        for word in words)
+    keywords.append("  </keywords>")
+    keyword_block = "\n".join(keywords)
+    if re.search(r"^  <keywords>[\s\S]*?^  </keywords>", old, re.M):
+        old = replace_once(r"^  <keywords>[\s\S]*?^  </keywords>", keyword_block, old, "AppStream keywords")
+    else:
+        old = replace_once(r"^  <description>", keyword_block + "\n  <description>", old, "AppStream keywords")
     screenshots = ["  <screenshots>"]
     for i, shot in enumerate(m["screenshots"]):
         attr = ' type="default"' if i == 0 else ""
         screenshots.append(f"    <screenshot{attr}>")
-        screenshots.append(f"      <image type=\"source\" width=\"{shot['width']}\" height=\"{shot['height']}\">{e(shot['url'])}</image>")
+        url = screenshot_url(shot["url"], revision)
+        screenshots.append(f"      <image type=\"source\" width=\"{shot['width']}\" height=\"{shot['height']}\">{e(url)}</image>")
         screenshots.append(f"      <caption>{e(shot['captions']['en'])}</caption>")
         for lang, caption in shot["captions"].items():
             if lang != "en":
@@ -186,6 +230,56 @@ def deb_description(m):
     return "\n".join(lines)
 
 
+def msix_listing(m):
+    languages = {
+        "en": ("English", "Title", "Summary", "Description", "Search terms", "Screenshots"),
+        "pt_BR": ("Português do Brasil", "Título", "Resumo", "Descrição", "Termos de busca", "Capturas de tela"),
+        "es": ("Español", "Título", "Resumen", "Descripción", "Términos de búsqueda", "Capturas de pantalla"),
+        "fr": ("Français", "Titre", "Résumé", "Description", "Termes de recherche", "Captures d’écran"),
+        "it": ("Italiano", "Titolo", "Riepilogo", "Descrizione", "Termini di ricerca", "Schermate"),
+    }
+    lines = [
+        "# Ficha da Microsoft Store",
+        "",
+        "Ficha gerada a partir de [ovenbird.json](../metadata/ovenbird.json). "
+        "Use o mesmo título, texto e imagens em todas as arquiteturas.",
+        "",
+        "| Campo | Valor |",
+        "| --- | --- |",
+        f"| Nome | {m['name']} |",
+        "| Categoria | Productivity |",
+        f"| Licença | {m['license']} |",
+        f"| Site | {m['urls']['homepage']} |",
+        f"| Suporte | {m['urls']['bugtracker']} |",
+        "| Privacidade | https://diegopn.github.io/ovenbird-site/privacy/ |",
+        "| Ícone da ficha | assets/ListingLogo.png |",
+    ]
+    for lang, labels in languages.items():
+        label, title, summary, description, keywords, screenshots = labels
+        lines.extend(["", f"## {label}", "", f"**{title}**", "", m["name"],
+                      "", f"**{summary}**", "", m["summaries"][lang],
+                      "", f"**{description}**", "", plain_description(m, lang),
+                      "", f"**{keywords}**", "", "; ".join(m["keywords"][lang]),
+                      "", f"**{screenshots}**", ""])
+        for index, shot in enumerate(m["screenshots"], 1):
+            path = "../../" + shot["path"]
+            lines.append(f"{index}. [{shot['captions'][lang]}]({path})")
+    return "\n".join(lines) + "\n"
+
+
+def export_store(m, output):
+    import zipfile
+
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        listing = msix_listing(m).replace("(../../data/", "(data/")
+        archive.writestr("listing.md", listing)
+        archive.writestr("snap-summary.txt", m["summary"] + "\n")
+        archive.writestr("snap-description.txt", plain_description(m) + "\n")
+        for path in [m["icon"], m["snap_banner"], *[s["path"] for s in m["screenshots"]]]:
+            archive.write(ROOT / path, path)
+        archive.write(ROOT / "packaging/msix/assets/ListingLogo.png", "assets/ListingLogo.png")
+
+
 def outputs(m, root=ROOT):
     read = lambda p: (root / p).read_text(encoding="utf-8")
     return {
@@ -195,6 +289,7 @@ def outputs(m, root=ROOT):
         SPEC: spec_text(m, read(SPEC)),
         CFF: cff_text(m, read(CFF)),
         WINDOWS_RC: windows_resource(m),
+        MSIX_LISTING: msix_listing(m),
     }
 
 
@@ -209,9 +304,15 @@ def check_assets(m, root=ROOT):
         if not expected or hashlib.sha256((root / p).read_bytes()).hexdigest() != expected:
             raise ValueError("Branding asset checksum does not match: " + p)
     for shot in m["screenshots"]:
-        header = (root / shot["path"]).read_bytes()[:24]
+        image = root / shot["path"]
+        header = image.read_bytes()[:24]
         if header[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", header[16:24]) != (shot["width"], shot["height"]):
             raise ValueError("Screenshot dimensions do not match: " + shot["path"])
+        if not (1366 <= shot["width"] <= 3840 and 768 <= shot["height"] <= 2160
+                and 0.5 <= shot["width"] / shot["height"] <= 2 and image.stat().st_size <= 2 * 1024 * 1024):
+            raise ValueError("Screenshot exceeds shared store limits: " + shot["path"])
+        if not shot["url"].endswith("/" + shot["path"]):
+            raise ValueError("Screenshot URL does not match its path: " + shot["path"])
     for size in m["icon_sizes"]:
         p = root / f"data/icons/{size}x{size}/{m['app_id']}.png"
         h = p.read_bytes()[:24]
@@ -219,8 +320,19 @@ def check_assets(m, root=ROOT):
             raise ValueError("Icon dimensions do not match: " + str(p))
     if len(m["summary"]) > 78:
         raise ValueError("Snap summary exceeds 78 characters")
-    if not m["screenshots"]:
-        raise ValueError("At least one screenshot is required")
+    if not 1 <= len(m["screenshots"]) <= 5:
+        raise ValueError("Between one and five shared screenshots are required")
+    languages = set(m["summaries"])
+    if languages != set(descriptions(m)) or languages != set(m["keywords"]):
+        raise ValueError("Descriptions, summaries and keywords must cover the same languages")
+    for lang, copy in descriptions(m).items():
+        if len(copy["features"]) != len(m["features"]) or len(copy["notes"]) != len(m["notes"]):
+            raise ValueError("Translated description has a different structure: " + lang)
+        if not 1 <= len(m["keywords"][lang]) <= 7 or any(len(word) > 40 for word in m["keywords"][lang]):
+            raise ValueError("Store keywords exceed the limit: " + lang)
+    if any(set(shot["captions"]) != languages or not all(shot["captions"].values())
+           for shot in m["screenshots"]):
+        raise ValueError("Screenshot captions must cover all languages")
 
 
 def check_wiring(m):
@@ -242,7 +354,7 @@ def check_wiring(m):
             raise ValueError("Shared metadata is not wired into " + path)
 
 
-def flatpark_outputs(m, directory):
+def flatpark_outputs(m, directory, revision=None):
     descriptor = directory / "flatpark.yml"
     metainfo = directory / (m["app_id"] + ".metainfo.xml")
     d = descriptor.read_text(encoding="utf-8")
@@ -250,21 +362,32 @@ def flatpark_outputs(m, directory):
                        ("website", m["urls"]["homepage"]), ("source_url", m["urls"]["vcs-browser"])]:
         d = field(d, key, json.dumps(value, ensure_ascii=False))
     d = replace_once(r"^  category: [^\n]*", "  category: " + m["flatpark_category"], d, "FlatPark category")
-    for key, values in [("subcategories", m["flatpark_subcategories"]), ("tags", m["flatpark_tags"])]:
+    for key, values in [("subcategories", m["flatpark_subcategories"]), ("tags", m["keywords"]["en"])]:
         d = replace_once(r"^  " + key + r": [^\n]*",
                          "  " + key + ": " + json.dumps(values, ensure_ascii=False), d, "FlatPark " + key)
     desktop = directory / (m["app_id"] + ".desktop")
     icon = directory / (m["app_id"] + ".svg")
-    return {descriptor: d, metainfo: appstream_text(m, metainfo.read_text(encoding="utf-8"), flatpark=True),
+    return {descriptor: d, metainfo: appstream_text(m, metainfo.read_text(encoding="utf-8"),
+                                                  flatpark=True, revision=revision),
             desktop: desktop_text(m), icon: (ROOT / m["icon"]).read_text(encoding="utf-8")}
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "write", "name", "summary", "debian-section", "deb-description"], nargs="?", default="check")
+    parser.add_argument("command", choices=["check", "write", "name", "summary", "debian-section", "deb-description", "export-store"], nargs="?", default="check")
     parser.add_argument("--flatpark-dir", type=Path)
+    parser.add_argument("--revision", help="Pin external catalog screenshots to a Git commit")
+    parser.add_argument("--output", type=Path, help="Destination ZIP for export-store")
     args = parser.parse_args()
     m = read_config()
+    if args.revision and not args.flatpark_dir:
+        parser.error("--revision requires --flatpark-dir")
+    if args.command == "export-store":
+        if not args.output:
+            parser.error("export-store requires --output")
+        check_assets(m)
+        export_store(m, args.output)
+        return
     if args.command in ("name", "summary", "debian-section", "deb-description"):
         print({"name": m["name"], "summary": m["summary"], "debian-section": m["debian_section"],
                "deb-description": deb_description(m)}[args.command])
@@ -273,7 +396,7 @@ def main():
     if not args.flatpark_dir and args.command == "check":
         check_wiring(m)
     generated = ({ROOT / p: s for p, s in outputs(m).items()} if not args.flatpark_dir
-                 else flatpark_outputs(m, args.flatpark_dir))
+                 else flatpark_outputs(m, args.flatpark_dir, args.revision))
     different = []
     for path, content in generated.items():
         if not path.is_file() or path.read_text(encoding="utf-8") != content:

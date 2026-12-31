@@ -8,12 +8,14 @@ import re
 import subprocess
 
 
-def stamp(root, version, repository_key=None, release_date=None):
+def stamp(root, version, repository_key=None, release_date=None, revision=None):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("Expected a three-part numeric version")
     major, minor, patch = map(int, version.split("."))
     if major >= 65535 or minor > 65535 or patch > 65535:
         raise ValueError("Version exceeds the Windows package limits")
+    if revision is not None and not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Expected a full Git commit SHA")
     release_date = date.fromisoformat(release_date) if release_date else datetime.now(timezone.utc).date()
 
     def replace(path, pattern, replacement):
@@ -32,6 +34,11 @@ def stamp(root, version, repository_key=None, release_date=None):
     ]
     metainfo = root / "data/io.github.diegopn.ovenbird.metainfo.xml"
     content = metainfo.read_text(encoding="utf-8")
+    if revision:
+        content = re.sub(
+            r"(https://raw\.githubusercontent\.com/diegopn/ovenbird/)[^/]+(/data/screenshots/)",
+            lambda match: match[1] + revision + match[2], content,
+        )
     if f'<release version="{version}"' not in content:
         content, count = re.subn(
             r"^  <releases>\n", f'  <releases>\n    <release version="{version}" date="{release_date}" type="stable"/>\n',
@@ -64,7 +71,8 @@ def main():
     root = Path(__file__).resolve().parents[2]
     release_date = subprocess.check_output(
         ["git", "-C", str(root), "show", "-s", "--format=%cs", "HEAD"], text=True).strip()
-    stamp(root, args.version, base64.b64decode(key, validate=True) if key else None, release_date)
+    revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    stamp(root, args.version, base64.b64decode(key, validate=True) if key else None, release_date, revision)
 
 
 if __name__ == "__main__":

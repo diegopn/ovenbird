@@ -1102,9 +1102,13 @@ msgstr "Columnas"
 msgid "OK"
 msgstr "Aceptar"
 
-#: src/app/window/references/list/picker.rs:232
+#: src/app/window/references/list/picker.rs:163
 msgid "No matching references"
 msgstr "No hay referencias coincidentes"
+
+#: src/app/window/references/list/picker.rs:161
+msgid "No references added yet"
+msgstr "Aún no hay referencias registradas"
 
 #: src/app/window/references/library.rs:31 src/app/window/references/library.rs:97
 #: src/app/window/references/library.rs:196 src/app/window/references/library.rs:273

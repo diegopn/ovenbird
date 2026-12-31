@@ -1,6 +1,7 @@
 """Prepare an unsigned MSIX staging directory from the Windows desktop bundle."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ import tomllib
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[2]
+METADATA = json.loads((ROOT / "packaging/metadata/ovenbird.json").read_text(encoding="utf-8"))
 
 
 def manifest(identity, publisher, publisher_display, display_name, version, architecture):
@@ -17,6 +19,8 @@ def manifest(identity, publisher, publisher_display, display_name, version, arch
         raise ValueError("Invalid Store package identity name")
     if not all(value.strip() for value in (publisher, publisher_display, display_name)):
         raise ValueError("Store publisher and display names are required")
+    if display_name != METADATA["name"]:
+        raise ValueError("Store display name must match the shared product name")
     parts = version.split(".")
     if (len(parts) != 3 or any(not part.isdigit() or int(part) > 65535 for part in parts)
             or int(parts[0]) >= 65535):
@@ -52,7 +56,7 @@ def manifest(identity, publisher, publisher_display, display_name, version, arch
   </Resources>
   <Applications>
     <Application Id="Ovenbird" Executable="ovenbird.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="{attr(display_name)}" Description="LaTeX editor and bibliography manager"
+      <uap:VisualElements DisplayName="{attr(display_name)}" Description="{attr(METADATA['summary'])}"
           BackgroundColor="#ffffff" Square150x150Logo="Assets\\Square150x150Logo.png"
           Square44x44Logo="Assets\\Square44x44Logo.png" />
     </Application>
