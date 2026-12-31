@@ -3,6 +3,11 @@ name: Publish Ovenbird
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'snap/**'
+      - 'packaging/snap/**'
+      - '.github/workflows/snap-hotfix.yml'
+      - '.github/workflows/publish-release.yml'
 
 permissions:
   contents: read

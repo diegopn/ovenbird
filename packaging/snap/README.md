@@ -1,5 +1,13 @@
 # Snap Store
 
+Ovenbird registers `io.github.diegopn.ovenbird` on the session D-Bus through
+GTK's application registration. The `ovenbird-dbus` slot in
+`snap/snapcraft.yaml` grants ownership of that name under strict confinement.
+The Snap Store requires a declaration review for this slot. If upload is
+held for review, request approval for the session bus name in the publisher
+dashboard before releasing the new revision. Verify the installed revision
+by launching `snap run ovenbird` from a graphical session.
+
 The release workflow uploads both architectures to stable, then updates the
 listing from the amd64 package with `snapcraft upload-metadata`. It also sends
 the four screenshots in the order defined in `packaging/metadata/ovenbird.json`.

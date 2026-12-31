@@ -35,12 +35,19 @@ donation: "https://github.com/sponsors/diegopn"
 grade: stable
 confinement: strict
 
+slots:
+  ovenbird-dbus:
+    interface: dbus
+    bus: session
+    name: io.github.diegopn.ovenbird
+
 apps:
   ovenbird:
     command: bin/ovenbird-launch
     desktop: usr/share/applications/io.github.diegopn.ovenbird.desktop
     extensions: [gnome]
     plugs: [home, removable-media]
+    slots: [ovenbird-dbus]
 
 parts:
   ovenbird:
